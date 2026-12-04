@@ -271,13 +271,13 @@
         const tag = document.createElement('span');
         tag.className = 'day-tag';
         if (st === 'shift') {
-          if (isPreClass) tag.textContent = 'Pre-cls!';
+          if (isPreClass) tag.textContent = 'Pre-class!';
           else if (streakInfo && streakInfo.classInto3) tag.textContent = 'Cls->3!';
           else tag.textContent = 'Shift';
         } else if (st === 'class') tag.textContent = 'Class';
         else if (st === 'pto') tag.textContent = 'PTO';
         else if (st === 'booked') tag.textContent = 'Busy';
-        else if (isPreClass) tag.textContent = 'Pre-cls';
+        else if (isPreClass) tag.textContent = 'Pre-class';
         else tag.textContent = '';
 
         const holdBar = document.createElement('span');
