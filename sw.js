@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shiftsync-v8';
+const CACHE_NAME = 'shiftsync-v9';
 const ASSETS = ['./', './index.html', './scheduler.js', './app.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -15,8 +15,19 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// Network-first so iOS Home Screen PWA always gets fresh deploys when online,
+// falling back to cache only when offline.
 self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request))
+    fetch(e.request, { cache: 'no-cache' })
+      .then((res) => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });
