@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ShiftSync">
+  <meta name="theme-color" content="#f7f8fa">
+  <title>ShiftSync | 4-Week Night Shift Planner</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --surface-muted: #eef1f6;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --shift-bg: #2563eb;
+      --shift-text: #ffffff;
+      --shift-soft: #dbeafe;
+      --class-bg: #fef3c7;
+      --class-border: #f59e0b;
+      --class-text: #92400e;
+      --booked-bg: #ffe4e6;
+      --booked-border: #f43f5e;
+      --booked-text: #9f1239;
+      --ok-bg: #d1fae5;
+      --ok-text: #065f46;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --bad-bg: #fee2e2;
+      --bad-text: #991b1b;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+      --fs-h1: 1.5rem;
+      --fs-body: 0.9375rem;
+      --fs-sm: 0.8125rem;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-muted: #293548;
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --border: #334155;
+        --shift-bg: #3b82f6;
+        --shift-text: #ffffff;
+        --shift-soft: #1e3a8a;
+        --class-bg: #451a03;
+        --class-border: #d97706;
+        --class-text: #fde68a;
+        --booked-bg: #4c0519;
+        --booked-border: #e11d48;
+        --booked-text: #fecdd3;
+        --ok-bg: #064e3b;
+        --ok-text: #a7f3d0;
+        --warn-bg: #451a03;
+        --warn-text: #fde68a;
+        --bad-bg: #450a0a;
+        --bad-text: #fecaca;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: var(--fs-body);
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: var(--fs-h1);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .period-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-btn:hover { background: var(--surface-muted); }
+
+    .date-input {
+      border: none;
+      background: var(--surface-muted);
+      color: var(--text);
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-label {
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .metric-val {
+      font-size: 1.125rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .metric.is-ok { background: var(--ok-bg); border-color: transparent; color: var(--ok-text); }
+    .metric.is-ok .metric-label { color: var(--ok-text); opacity: 0.85; }
+    .metric.is-warn { background: var(--warn-bg); border-color: transparent; color: var(--warn-text); }
+    .metric.is-warn .metric-label { color: var(--warn-text); opacity: 0.85; }
+    .metric.is-bad { background: var(--bad-bg); border-color: transparent; color: var(--bad-text); }
+    .metric.is-bad .metric-label { color: var(--bad-text); opacity: 0.85; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .seg-btn.is-active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn {
+      border: none;
+      background: var(--shift-bg);
+      color: var(--shift-text);
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms;
+    }
+    .primary-btn:active { transform: scale(0.97); }
+
+    .secondary-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background 140ms;
+    }
+    .secondary-btn:hover { background: var(--surface-muted); }
+
+    .calendar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+    }
+
+    .carryover-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+    }
+
+    .carryover-pills {
+      display: flex;
+      gap: 6px;
+    }
+
+    .carry-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .carry-btn.is-on {
+      background: var(--shift-bg);
+      border-color: var(--shift-bg);
+      color: var(--shift-text);
+    }
+
+    .week-headers {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr)) 54px;
+      gap: 6px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .week-row {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr)) 54px;
+      gap: 6px;
+      margin-bottom: 8px;
+      align-items: stretch;
+    }
+    .week-row:last-child { margin-bottom: 0; }
+
+    .day-cell {
+      position: relative;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      min-height: 64px;
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background 150ms, border-color 150ms;
+    }
+    .day-cell:active { transform: scale(0.95); }
+    .day-cell.is-holding { transform: scale(0.93); border-color: var(--class-border); }
+
+    .day-cell.state-shift {
+      background: var(--shift-bg);
+      border-color: var(--shift-bg);
+      color: var(--shift-text);
+    }
+    .day-cell.state-class {
+      background: var(--class-bg);
+      border-color: var(--class-border);
+      color: var(--class-text);
+    }
+    .day-cell.state-booked {
+      background: var(--booked-bg);
+      border-color: var(--booked-border);
+      color: var(--booked-text);
+    }
+
+    .day-num {
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .day-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .week-tally {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+    .week-tally.is-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .week-tally.is-bad { background: var(--bad-bg); color: var(--bad-text); }
+
+    .streak-bar {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: var(--fs-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hint-line {
+      margin-top: 10px;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    @media (max-width: 560px) {
+      .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .week-headers, .week-row { grid-template-columns: repeat(7, minmax(0, 1fr)) 42px; gap: 4px; }
+      .day-cell { min-height: 56px; padding: 6px 2px; }
+      .day-tag { font-size: 0.6875rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <div class="brand">
+        <h1>ShiftSync</h1>
+      </div>
+      <div class="period-nav">
+        <button type="button" class="nav-btn" id="prev-btn" aria-label="Previous 4 weeks">Prev</button>
+        <input type="date" class="date-input" id="start-date" aria-label="4-week start date">
+        <button type="button" class="nav-btn" id="next-btn" aria-label="Next 4 weeks">Next</button>
+      </div>
+    </div>
+
+    <section class="scoreboard" aria-label="Schedule requirements">
+      <div class="metric" id="m-wknd">
+        <div class="metric-label">Weekends</div>
+        <div class="metric-val"><span>0 / 4</span></div>
+      </div>
+      <div class="metric" id="m-fri">
+        <div class="metric-label">Fridays</div>
+        <div class="metric-val"><span>0 / 1</span></div>
+      </div>
+      <div class="metric" id="m-thu">
+        <div class="metric-label">Thursdays</div>
+        <div class="metric-val"><span>0</span></div>
+      </div>
+      <div class="metric" id="m-streaks">
+        <div class="metric-label">Streaks</div>
+        <div class="metric-val"><span>None</span></div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="segmented" role="group" aria-label="Tap mode">
+        <button type="button" class="seg-btn is-active" data-mode="shift">Tap: Shift</button>
+        <button type="button" class="seg-btn" data-mode="class">Tap: Class</button>
+        <button type="button" class="seg-btn" data-mode="booked">Tap: Booked</button>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary-btn" id="opt-btn">Auto-Optimize</button>
+        <button type="button" class="secondary-btn" id="copy-btn">Copy</button>
+        <button type="button" class="secondary-btn" id="clear-btn">Clear</button>
+      </div>
+    </div>
+
+    <section class="calendar-card" aria-label="4-week schedule grid">
+      <div class="carryover-bar">
+        <span>Prior week carryover (for streak math)</span>
+        <div class="carryover-pills" id="carryover-pills"></div>
+      </div>
+      <div class="week-headers">
+        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Wk</div>
+      </div>
+      <div id="grid-root"></div>
+    </section>
+
+    <div class="streak-bar" id="streak-bar"></div>
+    <p class="hint-line">Tip: Tap any day to toggle Night Shift. Hold (or right-click) any day to toggle Class Day.</p>
+  </main>
+
+  <script>
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const WDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const STORAGE_KEY = 'shiftsync_v1';
+
+    let startDateStr = '2027-01-24';
+    let tapMode = 'shift';
+    // states: 'off' | 'shift' | 'class' | 'booked'
+    let dayStates = {};
+    let carryover = {}; // key: ISO date string -> boolean
+    let optSolutions = [];
+    let optIndex = 0;
+
+    function parseISO(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function toISO(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(dt, n) {
+      const copy = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
+      return copy;
+    }
+
+    function fmtShort(dt) {
+      return `${MONTHS[dt.getMonth()]} ${dt.getDate()}`;
+    }
+
+    function loadSaved() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.startDateStr) startDateStr = parsed.startDateStr;
+          if (parsed.dayStates) dayStates = parsed.dayStates;
+          if (parsed.carryover) carryover = parsed.carryover;
+          return;
+        }
+      } catch (e) {}
+      seedDefaultPeriod();
+    }
+
+    function seedDefaultPeriod() {
+      dayStates = {
+        '2027-02-05': 'class',
+        '2027-02-19': 'booked',
+        '2027-02-20': 'booked'
+      };
+      carryover = {
+        '2027-01-22': false,
+        '2027-01-23': true
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ startDateStr, dayStates, carryover }));
+      } catch (e) {}
+    }
+
+    function getPeriodDays() {
+      const base = parseISO(startDateStr);
+      const list = [];
+      for (let i = 0; i < 28; i++) list.push(addDays(base, i));
+      return list;
+    }
+
+    function getState(iso) {
+      return dayStates[iso] || 'off';
+    }
+
+    function toggleDay(iso, targetMode) {
+      const cur = getState(iso);
+      if (targetMode === 'shift') {
+        dayStates[iso] = cur === 'shift' ? 'off' : 'shift';
+      } else if (targetMode === 'class') {
+        dayStates[iso] = cur === 'class' ? 'off' : 'class';
+      } else if (targetMode === 'booked') {
+        dayStates[iso] = cur === 'booked' ? 'off' : 'booked';
+      }
+      optSolutions = [];
+      saveState();
+      render();
+    }
+
+    function analyze(days) {
+      let wkndCount = 0;
+      let friCount = 0;
+      let thuCount = 0;
+      const shiftIndices = [];
+
+      const base = parseISO(startDateStr);
+      const prevFri = toISO(addDays(base, -2));
+      const prevSat = toISO(addDays(base, -1));
+      if (carryover[prevFri]) shiftIndices.push(-2);
+      if (carryover[prevSat]) shiftIndices.push(-1);
+
+      const weekSummary = [];
+      for (let w = 0; w < 4; w++) {
+        let shifts = 0;
+        let hasClass = false;
+        for (let d = 0; d < 7; d++) {
+          const idx = w * 7 + d;
+          const dt = days[idx];
+          const iso = toISO(dt);
+          const st = getState(iso);
+          if (st === 'class') hasClass = true;
+          if (st === 'shift') {
+            shifts++;
+            shiftIndices.push(idx);
+            const wd = dt.getDay();
+            if (wd === 0 || wd === 6) wkndCount++;
+            if (wd === 5) friCount++;
+            if (wd === 4) thuCount++;
+          }
+        }
+        weekSummary.push({ shifts, target: hasClass ? 2 : 3 });
+      }
+
+      const streaks = [];
+      if (shiftIndices.length > 0) {
+        let cur = [shiftIndices[0]];
+        for (let i = 1; i < shiftIndices.length; i++) {
+          if (shiftIndices[i] === cur[cur.length - 1] + 1) {
+            cur.push(shiftIndices[i]);
+          } else {
+            streaks.push(cur);
+            cur = [shiftIndices[i]];
+          }
+        }
+        streaks.push(cur);
+      }
+
+      const periodStreaks = streaks.filter(s => s.some(idx => idx >= 0));
+      const badStreaks = periodStreaks.filter(s => s.length < 2 || s.length > 3);
+
+      return { wkndCount, friCount, thuCount, weekSummary, periodStreaks, badStreaks };
+    }
+
+    function render() {
+      document.getElementById('start-date').value = startDateStr;
+      const days = getPeriodDays();
+      const base = parseISO(startDateStr);
+      const stats = analyze(days);
+
+      // Carryover pills
+      const carryRoot = document.getElementById('carryover-pills');
+      carryRoot.innerHTML = '';
+      [-2, -1].forEach(offset => {
+        const dt = addDays(base, offset);
+        const iso = toISO(dt);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `carry-btn ${carryover[iso] ? 'is-on' : ''}`;
+        btn.textContent = `${WDAYS[dt.getDay()]} ${fmtShort(dt)}`;
+        btn.addEventListener('click', () => {
+          carryover[iso] = !carryover[iso];
+          optSolutions = [];
+          saveState();
+          render();
+        });
+        carryRoot.appendChild(btn);
+      });
+
+      // Scoreboard
+      const mWknd = document.getElementById('m-wknd');
+      mWknd.className = `metric ${stats.wkndCount >= 4 ? 'is-ok' : 'is-warn'}`;
+      mWknd.querySelector('.metric-val span').textContent = `${stats.wkndCount} / 4`;
+
+      const mFri = document.getElementById('m-fri');
+      mFri.className = `metric ${stats.friCount >= 1 ? 'is-ok' : 'is-warn'}`;
+      mFri.querySelector('.metric-val span').textContent = `${stats.friCount} / 1`;
+
+      const mThu = document.getElementById('m-thu');
+      mThu.className = `metric ${stats.thuCount === 0 ? 'is-ok' : 'is-warn'}`;
+      mThu.querySelector('.metric-val span').textContent = `${stats.thuCount}`;
+
+      const mStreaks = document.getElementById('m-streaks');
+      const lens = stats.periodStreaks.map(s => s.length);
+      if (lens.length === 0) {
+        mStreaks.className = 'metric';
+        mStreaks.querySelector('.metric-val span').textContent = 'None';
+      } else if (stats.badStreaks.length === 0) {
+        mStreaks.className = 'metric is-ok';
+        mStreaks.querySelector('.metric-val span').textContent = lens.join('-');
+      } else {
+        mStreaks.className = 'metric is-bad';
+        mStreaks.querySelector('.metric-val span').textContent = lens.join('-');
+      }
+
+      // Grid
+      const gridRoot = document.getElementById('grid-root');
+      gridRoot.innerHTML = '';
+
+      for (let w = 0; w < 4; w++) {
+        const row = document.createElement('div');
+        row.className = 'week-row';
+
+        for (let d = 0; d < 7; d++) {
+          const dt = days[w * 7 + d];
+          const iso = toISO(dt);
+          const st = getState(iso);
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = `day-cell state-${st}`;
+
+          const num = document.createElement('span');
+          num.className = 'day-num';
+          num.textContent = dt.getDate() === 1 || (w === 0 && d === 0) ? fmtShort(dt) : dt.getDate();
+
+          const tag = document.createElement('span');
+          tag.className = 'day-tag';
+          tag.textContent = st === 'shift' ? 'Night' : st === 'class' ? 'Class' : st === 'booked' ? 'Booked' : 'Off';
+
+          cell.appendChild(num);
+          cell.appendChild(tag);
+
+          let holdTimer = null;
+          let didHold = false;
+
+          const startHold = () => {
+            didHold = false;
+            holdTimer = setTimeout(() => {
+              didHold = true;
+              cell.classList.remove('is-holding');
+              toggleDay(iso, 'class');
+            }, 420);
+            cell.classList.add('is-holding');
+          };
+
+          const cancelHold = () => {
+            if (holdTimer) {
+              clearTimeout(holdTimer);
+              holdTimer = null;
+            }
+            cell.classList.remove('is-holding');
+          };
+
+          cell.addEventListener('pointerdown', (e) => {
+            if (e.button === 2) return;
+            startHold();
+          });
+          cell.addEventListener('pointerup', cancelHold);
+          cell.addEventListener('pointerleave', cancelHold);
+          cell.addEventListener('pointercancel', cancelHold);
+          cell.addEventListener('click', (e) => {
+            if (didHold) {
+              didHold = false;
+              return;
+            }
+            if (tapMode === 'shift' && (st === 'class' || st === 'booked')) {
+              toggleDay(iso, st);
+            } else {
+              toggleDay(iso, tapMode);
+            }
+          });
+          cell.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            cancelHold();
+            toggleDay(iso, 'class');
+          });
+
+          row.appendChild(cell);
+        }
+
+        const wk = stats.weekSummary[w];
+        const tally = document.createElement('div');
+        tally.className = `week-tally ${wk.shifts === wk.target ? 'is-ok' : wk.shifts > wk.target ? 'is-bad' : ''}`;
+        tally.textContent = `${wk.shifts}/${wk.target}`;
+        row.appendChild(tally);
+
+        gridRoot.appendChild(row);
+      }
+
+      // Streak bar
+      const streakBar = document.getElementById('streak-bar');
+      if (stats.periodStreaks.length === 0) {
+        streakBar.textContent = 'Tap days to build your schedule, or tap Auto-Optimize to generate the best fit.';
+      } else {
+        const blocksText = stats.periodStreaks.map(st => {
+          const a = st[0] < 0 ? addDays(base, st[0]) : days[st[0]];
+          const b = st[st.length - 1] < 0 ? addDays(base, st[st.length - 1]) : days[st[st.length - 1]];
+          const label = st.length === 1 ? fmtShort(a) : `${fmtShort(a)} - ${fmtShort(b)}`;
+          return `${label} (${st.length})`;
+        }).join('  |  ');
+        const warn = stats.badStreaks.length > 0 ? 'Warning: isolated 1-night or 4+ streak.' : 'All blocks are 2 or 3 nights in a row.';
+        streakBar.innerHTML = `<span><strong>Blocks:</strong> ${blocksText}</span><span>${warn}</span>`;
+      }
+
+      const optBtn = document.getElementById('opt-btn');
+      optBtn.textContent = optSolutions.length > 1 ? `Next Fit (${optIndex + 1}/${optSolutions.length})` : 'Auto-Optimize';
+    }
+
+    function combinations(arr, k) {
+      const res = [];
+      function bt(start, cur) {
+        if (cur.length === k) { res.push(cur.slice()); return; }
+        for (let i = start; i < arr.length; i++) {
+          cur.push(arr[i]);
+          bt(i + 1, cur);
+          cur.pop();
+        }
+      }
+      bt(0, []);
+      return res;
+    }
+
+    function runOptimize() {
+      if (optSolutions.length > 1) {
+        optIndex = (optIndex + 1) % optSolutions.length;
+        applySolution(optSolutions[optIndex]);
+        return;
+      }
+
+      const days = getPeriodDays();
+      const base = parseISO(startDateStr);
+      const prevFriOn = !!carryover[toISO(addDays(base, -2))];
+      const prevSatOn = !!carryover[toISO(addDays(base, -1))];
+
+      const weekChoices = [];
+      for (let w = 0; w < 4; w++) {
+        const avail = [];
+        let hasClass = false;
+        for (let d = 0; d < 7; d++) {
+          const idx = w * 7 + d;
+          const iso = toISO(days[idx]);
+          const st = getState(iso);
+          if (st === 'class') hasClass = true;
+          if (st !== 'class' && st !== 'booked') {
+            // Avoid night before daytime class
+            const nextIso = idx + 1 < 28 ? toISO(days[idx + 1]) : null;
+            if (nextIso && getState(nextIso) === 'class') continue;
+            avail.push(idx);
+          }
+        }
+        const target = hasClass ? 2 : 3;
+        const combos = combinations(avail, target);
+        if (combos.length === 0) {
+          alert(`Week ${w + 1} doesn't have ${target} available nights.`);
+          return;
+        }
+        weekChoices.push(combos);
+      }
+
+      const found = [];
+      for (const c0 of weekChoices[0]) {
+        for (const c1 of weekChoices[1]) {
+          for (const c2 of weekChoices[2]) {
+            for (const c3 of weekChoices[3]) {
+              const sched = [...c0, ...c1, ...c2, ...c3];
+              let wknd = 0, fri = 0, thu = 0, sat = 0;
+              for (const idx of sched) {
+                const wd = days[idx].getDay();
+                if (wd === 0 || wd === 6) wknd++;
+                if (wd === 5) fri++;
+                if (wd === 4) thu++;
+                if (wd === 6) sat++;
+              }
+              if (wknd < 4 || fri < 1) continue;
+
+              const full = [];
+              if (prevFriOn) full.push(-2);
+              if (prevSatOn) full.push(-1);
+              full.push(...sched);
+
+              const streaks = [];
+              let cur = [full[0]];
+              for (let i = 1; i < full.length; i++) {
+                if (full[i] === cur[cur.length - 1] + 1) cur.push(full[i]);
+                else { streaks.push(cur); cur = [full[i]]; }
+              }
+              streaks.push(cur);
+
+              const periodStreaks = streaks.filter(s => s.some(x => x >= 0));
+              if (periodStreaks.every(s => s.length === 2 || s.length === 3)) {
+                found.push({ sched, wknd, fri, thu, sat, blocks: periodStreaks.length });
+              }
+            }
+          }
+        }
+      }
+
+      if (found.length === 0) {
+        alert('No valid schedule satisfies all constraints with 2-3 night streaks. Try freeing up a day.');
+        return;
+      }
+
+      found.sort((a, b) =>
+        a.thu - b.thu ||
+        a.wknd - b.wknd ||
+        a.fri - b.fri ||
+        a.sat - b.sat ||
+        a.blocks - b.blocks
+      );
+
+      optSolutions = found.slice(0, 8).map(f => f.sched);
+      optIndex = 0;
+      applySolution(optSolutions[0]);
+    }
+
+    function applySolution(sched) {
+      const days = getPeriodDays();
+      const set = new Set(sched);
+      for (let i = 0; i < 28; i++) {
+        const iso = toISO(days[i]);
+        const st = getState(iso);
+        if (st !== 'class' && st !== 'booked') {
+          dayStates[iso] = set.has(i) ? 'shift' : 'off';
+        }
+      }
+      saveState();
+      render();
+    }
+
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        tapMode = btn.dataset.mode;
+      });
+    });
+
+    document.getElementById('start-date').addEventListener('change', (e) => {
+      if (e.target.value) {
+        startDateStr = e.target.value;
+        optSolutions = [];
+        saveState();
+        render();
+      }
+    });
+
+    document.getElementById('prev-btn').addEventListener('click', () => {
+      startDateStr = toISO(addDays(parseISO(startDateStr), -28));
+      optSolutions = [];
+      saveState();
+      render();
+    });
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+      startDateStr = toISO(addDays(parseISO(startDateStr), 28));
+      optSolutions = [];
+      saveState();
+      render();
+    });
+
+    document.getElementById('opt-btn').addEventListener('click', runOptimize);
+
+    document.getElementById('clear-btn').addEventListener('click', () => {
+      const days = getPeriodDays();
+      days.forEach(dt => {
+        const iso = toISO(dt);
+        if (getState(iso) === 'shift') dayStates[iso] = 'off';
+      });
+      optSolutions = [];
+      saveState();
+      render();
+    });
+
+    document.getElementById('copy-btn').addEventListener('click', async () => {
+      const days = getPeriodDays();
+      const stats = analyze(days);
+      const base = parseISO(startDateStr);
+      const lines = [`Schedule (${fmtShort(base)} - ${fmtShort(days[27])}):`];
+      for (let w = 0; w < 4; w++) {
+        const wDays = [];
+        for (let d = 0; d < 7; d++) {
+          const dt = days[w * 7 + d];
+          if (getState(toISO(dt)) === 'shift') wDays.push(`${WDAYS[dt.getDay()]} ${fmtShort(dt)}`);
+        }
+        lines.push(`Wk ${w + 1}: ${wDays.join(', ') || 'None'}`);
+      }
+      lines.push(`Weekends: ${stats.wkndCount}/4 | Fridays: ${stats.friCount}/1 | Thursdays: ${stats.thuCount}`);
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        const btn = document.getElementById('copy-btn');
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1400);
+      } catch (e) {
+        alert(lines.join('\n'));
+      }
+    });
+
+    loadSaved();
+    render();
+  </script>
+</body>
+</html>
