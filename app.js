@@ -315,32 +315,19 @@
       gridRoot.appendChild(wrap);
     }
 
-    // Summary & Grade Breakdown
-    const streakBar = document.getElementById('streak-bar');
-    if (stats.periodStreaks.length === 0 && stats.totalPto === 0) {
-      streakBar.innerHTML = '<span>Tap any day to place a shift, or run Auto-Optimize.</span>';
-    } else {
-      const blocksText = stats.periodStreaks.length > 0
-        ? stats.periodStreaks.map(st => {
-            const a = S.addDays(base, st[0]);
-            const b = S.addDays(base, st[st.length - 1]);
-            const label = st.length === 1 ? S.fmtShort(a) : `${S.fmtShort(a)}-${S.fmtShort(b)}`;
-            return `${label} (${st.length})`;
-          }).join(' · ')
-        : 'None';
-
-      const statusCls = stats.allValid ? (stats.gradeTier === 'ok' ? 'is-ok' : 'is-warn') : 'is-bad';
-      const ptoNote = stats.totalPto > 0 ? ` · ${stats.totalPto} PTO` : '';
-      const statusText = stats.allValid
-        ? `Grade ${stats.gradeLetter} (${stats.score}/100) · ${stats.satCount} Sat / ${stats.sunCount} Sun${ptoNote}`
-        : stats.hardViolations.join(' · ');
-
-      const notesHtml = stats.gradeNotes.length > 0
-        ? `<div class="grade-breakdown">${stats.gradeNotes.join(' · ')}</div>`
-        : (stats.allValid ? '<div class="grade-breakdown">Clean 2+ day recovery gaps, no class conflicts, minimal Thursdays.</div>' : '');
-
-      streakBar.innerHTML = `<div><strong>Blocks:</strong> ${blocksText}</div><div class="summary-status ${statusCls}">${statusText}</div>${notesHtml}`;
-    }
+    const gradeEl = document.getElementById('m-grade');
+    gradeEl.style.cursor = 'pointer';
+    gradeEl.onclick = () => {
+      if (stats.totalCredited === 0) {
+        showToast('No shifts scheduled yet');
+      } else if (!stats.allValid) {
+        showToast(stats.hardViolations.join(' · '));
+      } else if (stats.gradeNotes.length > 0) {
+        showToast(`Grade ${stats.gradeLetter} (${stats.score}/100): ${stats.gradeNotes.join(' · ')}`);
+      } else {
+        showToast(`Grade ${stats.gradeLetter} (${stats.score}/100): 2+ day recovery gaps, no conflicts`);
+      }
+    };
 
     const optBtn = document.getElementById('opt-btn');
     optBtn.textContent = optSolutions.length > 1

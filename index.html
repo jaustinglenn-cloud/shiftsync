@@ -333,8 +333,8 @@
       background: var(--bg);
       color: var(--ink);
       border-radius: var(--radius-sm);
-      min-height: 66px;
-      padding: 7px 8px;
+      min-height: 78px;
+      padding: 8px 9px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -698,7 +698,7 @@
       .cal-layout-hdr, .week-row-wrap { grid-template-columns: minmax(0, 1fr) 28px; gap: 6px; }
       .week-headers, .week-days { gap: 4px; }
       .week-headers { padding-left: 4px; font-size: 0.75rem; }
-      .day-cell { min-height: 56px; padding: 5px 5px; }
+      .day-cell { min-height: 68px; padding: 6px 6px; }
       .day-num { font-size: var(--fs-sm); }
       .day-month { font-size: 0.625rem; }
       .day-tag { font-size: 0.65rem; }
@@ -784,8 +784,6 @@
       </div>
     </section>
 
-    <div class="summary-block" id="streak-bar"></div>
-
     <div class="utility-bar">
       <div class="utility-links">
         <button type="button" class="util-btn" id="gcal-toggle-btn" aria-expanded="false">Add to Google Calendar</button>
@@ -824,7 +822,6 @@
       </div>
     </div>
 
-    <p class="hint-line">Tap any day for Shift. Hold (or right-click) any day for Class.</p>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
