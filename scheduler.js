@@ -1,4 +1,4 @@
-// ShiftSync Core Scheduling Engine (pure JS, browser + JavaScriptCore compatible)
+// ShiftSync Core Scheduling & Grading Engine (pure JS, browser + JavaScriptCore compatible)
 (function (root) {
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const WDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -76,6 +76,99 @@
     return dayStates[iso] || 'off';
   }
 
+  function scoreToLetter(score) {
+    if (score >= 97) return 'A+';
+    if (score >= 93) return 'A';
+    if (score >= 90) return 'A-';
+    if (score >= 87) return 'B+';
+    if (score >= 83) return 'B';
+    if (score >= 80) return 'B-';
+    if (score >= 75) return 'C+';
+    if (score >= 70) return 'C';
+    if (score >= 60) return 'D';
+    return 'F';
+  }
+
+  function evaluateStreaksAndRecovery(base, dayStates, shiftIndices, rules) {
+    const streaks = [];
+    if (shiftIndices.length > 0) {
+      let cur = [shiftIndices[0]];
+      for (let i = 1; i < shiftIndices.length; i++) {
+        if (shiftIndices[i] === cur[cur.length - 1] + 1) {
+          cur.push(shiftIndices[i]);
+        } else {
+          streaks.push(cur);
+          cur = [shiftIndices[i]];
+        }
+      }
+      streaks.push(cur);
+    }
+
+    const periodStreaks = streaks.filter(s => s.some(idx => idx >= 0 && idx < 28));
+    const badStreaks = [];
+    const badStreakIndices = new Set();
+    const streakByDay = {};
+    const classInto3Violations = [];
+    const classInto2Warnings = [];
+
+    periodStreaks.forEach(st => {
+      const badLen = st.length < rules.minStreak || st.length > rules.maxStreak;
+      // Check if the day immediately before this streak was a Class Day
+      const dayBeforeStartIso = toISO(addDays(base, st[0] - 1));
+      const followsClass = getState(dayStates, dayBeforeStartIso) === 'class';
+      const isClassInto3 = followsClass && st.length >= 3;
+      const isClassInto2 = followsClass && st.length === 2;
+
+      if (isClassInto3) classInto3Violations.push(st);
+      if (isClassInto2) classInto2Warnings.push(st);
+
+      const isBad = badLen || isClassInto3;
+      if (badLen) badStreaks.push(st);
+
+      st.forEach((idx, pos) => {
+        if (idx >= 0 && idx < 28) {
+          if (isBad) badStreakIndices.add(idx);
+          streakByDay[idx] = {
+            length: st.length,
+            pos,
+            isStart: pos === 0,
+            isEnd: pos === st.length - 1,
+            bad: isBad,
+            classInto3: isClassInto3,
+            classInto2: isClassInto2
+          };
+        }
+      });
+    });
+
+    // Recovery gaps between consecutive streaks
+    const tight3Gaps = []; // gap < 2 adjacent to a 3+ streak
+    const tight2Gaps = []; // gap === 1 between two 2-streaks
+    for (let i = 0; i < periodStreaks.length - 1; i++) {
+      const a = periodStreaks[i];
+      const b = periodStreaks[i + 1];
+      const gap = b[0] - a[a.length - 1] - 1;
+      if (gap < 2) {
+        if (a.length >= 3 || b.length >= 3) {
+          tight3Gaps.push({ a, b, gap });
+        } else if (a.length === 2 && b.length === 2) {
+          tight2Gaps.push({ a, b, gap });
+        }
+      }
+    }
+
+    return {
+      periodStreaks,
+      badStreaks,
+      badStreakIndices,
+      streakByDay,
+      classInto3Violations,
+      classInto2Warnings,
+      tight3Gaps,
+      tight2Gaps
+    };
+  }
+
   function analyzePeriod(startStr, dayStates, rules) {
     const r = Object.assign(defaultRules(), rules || {});
     const base = parseISO(startStr);
@@ -92,7 +185,6 @@
     let thuCount = 0;
     const preClassViolations = [];
 
-    // Streaks count ONLY worked shifts (PTO does not bridge or form work streaks)
     const shiftIndices = [];
     for (const off of [-2, -1]) {
       if (getState(dayStates, toISO(addDays(base, off))) === 'shift') {
@@ -145,39 +237,7 @@
       }
     }
 
-    const streaks = [];
-    if (shiftIndices.length > 0) {
-      let cur = [shiftIndices[0]];
-      for (let i = 1; i < shiftIndices.length; i++) {
-        if (shiftIndices[i] === cur[cur.length - 1] + 1) {
-          cur.push(shiftIndices[i]);
-        } else {
-          streaks.push(cur);
-          cur = [shiftIndices[i]];
-        }
-      }
-      streaks.push(cur);
-    }
-
-    const periodStreaks = streaks.filter(s => s.some(idx => idx >= 0 && idx < 28));
-    const badStreakIndices = new Set();
-    const streakByDay = {};
-
-    periodStreaks.forEach(st => {
-      const bad = st.length < r.minStreak || st.length > r.maxStreak;
-      st.forEach((idx, pos) => {
-        if (idx >= 0 && idx < 28) {
-          if (bad) badStreakIndices.add(idx);
-          streakByDay[idx] = {
-            length: st.length,
-            pos,
-            isStart: pos === 0,
-            isEnd: pos === st.length - 1,
-            bad
-          };
-        }
-      });
-    });
+    const rec = evaluateStreaksAndRecovery(base, dayStates, shiftIndices, r);
 
     let freeFriSat = 0;
     for (let w = 0; w < 4; w++) {
@@ -189,13 +249,72 @@
       }
     }
 
-    const badStreaks = periodStreaks.filter(s => s.length < r.minStreak || s.length > r.maxStreak);
     const weeksValid = weekSummary.every(w => w.credited === w.target);
-    const allValid = weeksValid &&
-      wkndCount >= r.minWeekends &&
-      friCount >= r.minFridays &&
-      badStreaks.length === 0 &&
-      preClassViolations.length === 0;
+    const hardViolations = [];
+    if (!weeksValid) hardViolations.push(`Shifts ${totalCredited}/${totalTarget}`);
+    if (wkndCount < r.minWeekends) hardViolations.push(`Need ${r.minWeekends - wkndCount} more wknd`);
+    if (friCount < r.minFridays) hardViolations.push(`Need ${r.minFridays - friCount} Fri`);
+    if (rec.badStreaks.length > 0) hardViolations.push('Solo 1-day or 4+ streak');
+    if (preClassViolations.length > 0) hardViolations.push('Shift before class');
+    if (rec.classInto3Violations.length > 0) hardViolations.push('Class into 3-in-a-row');
+
+    const allValid = hardViolations.length === 0;
+
+    // Grading engine (0-100)
+    let score = 100;
+    const gradeNotes = [];
+
+    if (rec.tight3Gaps.length > 0) {
+      score -= rec.tight3Gaps.length * 18;
+      gradeNotes.push(`${rec.tight3Gaps.length} tight gap (<2d) by a 3-in-a-row (-${rec.tight3Gaps.length * 18})`);
+    }
+    if (rec.tight2Gaps.length > 0) {
+      score -= rec.tight2Gaps.length * 6;
+      gradeNotes.push(`${rec.tight2Gaps.length} 1-day gap between 2-in-a-rows (-${rec.tight2Gaps.length * 6})`);
+    }
+    if (rec.classInto2Warnings.length > 0) {
+      score -= rec.classInto2Warnings.length * 8;
+      gradeNotes.push(`Class into 2-in-a-row (-${rec.classInto2Warnings.length * 8})`);
+    }
+    if (thuCount > 0) {
+      score -= thuCount * 5;
+      gradeNotes.push(`${thuCount} Thursday${thuCount > 1 ? 's' : ''} (-${thuCount * 5})`);
+    }
+    if (satCount > 1) {
+      const extraSat = satCount - 1;
+      score -= extraSat * 4;
+      gradeNotes.push(`${satCount} Saturdays (-${extraSat * 4})`);
+    }
+    if (wkndCount > r.minWeekends) {
+      const extraWknd = wkndCount - r.minWeekends;
+      score -= extraWknd * 3;
+      gradeNotes.push(`${extraWknd} extra wknd (-${extraWknd * 3})`);
+    }
+    if (friCount > r.minFridays) {
+      const extraFri = friCount - r.minFridays;
+      score -= extraFri * 3;
+      gradeNotes.push(`${extraFri} extra Fri (-${extraFri * 3})`);
+    }
+    if (rec.periodStreaks.length > 4) {
+      const extraBlocks = rec.periodStreaks.length - 4;
+      score -= extraBlocks * 2;
+    }
+
+    score = Math.max(0, Math.min(100, score));
+
+    let gradeLetter = '--';
+    let gradeTier = ''; // 'ok' | 'warn' | 'bad'
+    if (totalCredited === 0) {
+      gradeLetter = '--';
+      gradeTier = '';
+    } else if (!allValid) {
+      score = Math.min(score, 58);
+      gradeLetter = !weeksValid && totalCredited < totalTarget ? 'Inc' : 'F';
+      gradeTier = gradeLetter === 'Inc' ? 'warn' : 'bad';
+    } else {
+      gradeLetter = scoreToLetter(score);
+      gradeTier = score >= 87 ? 'ok' : score >= 75 ? 'warn' : 'bad';
+    }
 
     return {
       totalWorked,
@@ -209,13 +328,22 @@
       thuCount,
       freeFriSat,
       weekSummary,
-      periodStreaks,
-      badStreaks,
-      badStreakIndices,
-      streakByDay,
+      periodStreaks: rec.periodStreaks,
+      badStreaks: rec.badStreaks,
+      badStreakIndices: rec.badStreakIndices,
+      streakByDay: rec.streakByDay,
       preClassViolations,
+      classInto3Violations: rec.classInto3Violations,
+      classInto2Warnings: rec.classInto2Warnings,
+      tight3Gaps: rec.tight3Gaps,
+      tight2Gaps: rec.tight2Gaps,
+      hardViolations,
       weeksValid,
-      allValid
+      allValid,
+      score,
+      gradeLetter,
+      gradeTier,
+      gradeNotes
     };
   }
 
@@ -253,6 +381,12 @@
       if (getState(dayStates, toISO(addDays(base, off))) === 'shift') nextOn.push(off);
     }
 
+    // Precompute class-day indices (including -1..28) so streak check is O(1)
+    const classIdxSet = new Set();
+    for (let off = -2; off <= 28; off++) {
+      if (getState(dayStates, toISO(addDays(base, off))) === 'class') classIdxSet.add(off);
+    }
+
     const weekChoices = [];
     for (let w = 0; w < 4; w++) {
       const avail = [];
@@ -267,8 +401,7 @@
         if (st === 'pto') { ptoCount++; continue; }
         if (st === 'class' || st === 'booked') continue;
 
-        const nextIso = toISO(addDays(dt, 1));
-        if (r.protectPreClass && getState(dayStates, nextIso) === 'class') continue;
+        if (r.protectPreClass && classIdxSet.has(idx + 1)) continue;
         avail.push(idx);
       }
       const weekTarget = hasClass ? r.classWeekShifts : r.shiftsPerWeek;
@@ -302,41 +435,76 @@
             if (wknd < r.minWeekends || fri < r.minFridays) continue;
 
             const full = prevOn.concat(sched, nextOn);
-            let blocks = 0;
-            let validStreaks = true;
+            // Build streaks quickly
+            const pStreaks = [];
+            let valid = true;
             if (full.length > 0) {
-              let runLen = 1;
-              let runInPeriod = full[0] >= 0 && full[0] < 28;
+              let startIdx = full[0];
+              let prevIdx = full[0];
+              let inPeriod = full[0] >= 0 && full[0] < 28;
               for (let k = 1; k < full.length; k++) {
-                if (full[k] === full[k - 1] + 1) {
-                  runLen++;
-                  if (full[k] >= 0 && full[k] < 28) runInPeriod = true;
+                if (full[k] === prevIdx + 1) {
+                  prevIdx = full[k];
+                  if (full[k] >= 0 && full[k] < 28) inPeriod = true;
                 } else {
-                  if (runInPeriod) {
-                    blocks++;
-                    if (runLen < r.minStreak || runLen > r.maxStreak) {
-                      validStreaks = false;
-                      break;
-                    }
+                  if (inPeriod) {
+                    const len = prevIdx - startIdx + 1;
+                    if (len < r.minStreak || len > r.maxStreak) { valid = false; break; }
+                    if (len >= 3 && classIdxSet.has(startIdx - 1)) { valid = false; break; }
+                    pStreaks.push({ start: startIdx, end: prevIdx, len });
                   }
-                  runLen = 1;
-                  runInPeriod = full[k] >= 0 && full[k] < 28;
+                  startIdx = full[k];
+                  prevIdx = full[k];
+                  inPeriod = full[k] >= 0 && full[k] < 28;
                 }
               }
-              if (validStreaks && runInPeriod) {
-                blocks++;
-                if (runLen < r.minStreak || runLen > r.maxStreak) validStreaks = false;
+              if (valid && inPeriod) {
+                const len = prevIdx - startIdx + 1;
+                if (len < r.minStreak || len > r.maxStreak) valid = false;
+                else if (len >= 3 && classIdxSet.has(startIdx - 1)) valid = false;
+                else pStreaks.push({ start: startIdx, end: prevIdx, len });
               }
             }
-            if (!validStreaks) continue;
+            if (!valid) continue;
 
-            const schedSet = new Set(sched);
-            let freeFriSat = 0;
-            for (let w = 0; w < 4; w++) {
-              if (!schedSet.has(w * 7 + 5) && !schedSet.has(w * 7 + 6)) freeFriSat++;
+            // Compute exact grade score
+            let tight3 = 0, tight2 = 0, classInto2 = 0;
+            for (let s = 0; s < pStreaks.length; s++) {
+              if (pStreaks[s].len === 2 && classIdxSet.has(pStreaks[s].start - 1)) classInto2++;
+              if (s < pStreaks.length - 1) {
+                const gap = pStreaks[s + 1].start - pStreaks[s].end - 1;
+                if (gap < 2) {
+                  if (pStreaks[s].len >= 3 || pStreaks[s + 1].len >= 3) tight3++;
+                  else tight2++;
+                }
+              }
             }
 
-            found.push({ sched, wknd, fri, thu, sat, sun, blocks, freeFriSat });
+            let score = 100
+              - tight3 * 18
+              - tight2 * 6
+              - classInto2 * 8
+              - thu * 5
+              - Math.max(0, sat - 1) * 4
+              - Math.max(0, wknd - r.minWeekends) * 3
+              - Math.max(0, fri - r.minFridays) * 3
+              - Math.max(0, pStreaks.length - 4) * 2;
+            score = Math.max(0, Math.min(100, score));
+
+            found.push({
+              sched,
+              score,
+              gradeLetter: scoreToLetter(score),
+              wknd,
+              fri,
+              thu,
+              sat,
+              sun,
+              blocks: pStreaks.length,
+              tight3,
+              tight2,
+              classInto2
+            });
           }
         }
       }
@@ -344,17 +512,16 @@
 
     if (found.length === 0) {
       return {
-        error: 'No valid schedule meets all rules with 2-3 day streaks. Try freeing a day or adjusting PTO.',
+        error: 'No valid schedule meets all rules. Try freeing a day or adjusting PTO.',
         solutions: []
       };
     }
 
     found.sort((a, b) =>
+      b.score - a.score ||
+      a.tight3 - b.tight3 ||
       a.thu - b.thu ||
-      (a.wknd - r.minWeekends) - (b.wknd - r.minWeekends) ||
-      (a.fri - r.minFridays) - (b.fri - r.minFridays) ||
       a.sat - b.sat ||
-      b.freeFriSat - a.freeFriSat ||
       a.blocks - b.blocks
     );
 
@@ -362,7 +529,7 @@
     const seenSig = new Set();
     for (let i = 0; i < found.length && picked.length < limit; i++) {
       const f = found[i];
-      const sig = `${f.thu}|${f.sat}|${f.sun}|${f.blocks}|${f.sched.filter(x => x % 7 === 0 || x % 7 === 5 || x % 7 === 6).join(',')}`;
+      const sig = `${f.score}|${f.thu}|${f.sat}|${f.sun}|${f.blocks}|${f.sched.filter(x => x % 7 === 0 || x % 7 === 5 || x % 7 === 6).join(',')}`;
       if (!seenSig.has(sig) || picked.length < 4) {
         seenSig.add(sig);
         picked.push(f);
@@ -411,7 +578,7 @@
   function buildCopySummary(startStr, dayStates, rules) {
     const days = getPeriodDays(startStr);
     const stats = analyzePeriod(startStr, dayStates, rules);
-    const lines = [`ShiftSync (${fmtRange(startStr)})`];
+    const lines = [`ShiftSync (${fmtRange(startStr)}) — Grade ${stats.gradeLetter} (${stats.score}/100)`];
     for (let w = 0; w < 4; w++) {
       const shifts = [];
       const notes = [];
@@ -431,13 +598,15 @@
     return lines.join('\n');
   }
 
+  // ICS with "Lil night shift", 6:30 PM - 7:00 AM, and ZERO VALARM reminders
   function buildICS(startStr, dayStates) {
     const days = getPeriodDays(startStr);
     const lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
       'PRODID:-//ShiftSync//4-Week Shift Planner//EN',
-      'CALSCALE:GREGORIAN'
+      'CALSCALE:GREGORIAN',
+      'X-WR-CALNAME:Lil night shift'
     ];
     const pad = n => String(n).padStart(2, '0');
     const stamp = dt => `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}`;
@@ -450,9 +619,10 @@
         lines.push(
           'BEGIN:VEVENT',
           `UID:shiftsync-shift-${iso}@local`,
-          `DTSTART:${stamp(dt)}T190000`,
-          `DTEND:${stamp(nextDt)}T073000`,
-          'SUMMARY:Liz Shift',
+          `DTSTART:${stamp(dt)}T183000`,
+          `DTEND:${stamp(nextDt)}T070000`,
+          'SUMMARY:Lil night shift',
+          'TRANSP:OPAQUE',
           'END:VEVENT'
         );
       } else if (st === 'class') {
@@ -461,7 +631,7 @@
           `UID:shiftsync-class-${iso}@local`,
           `DTSTART:${stamp(dt)}T080000`,
           `DTEND:${stamp(dt)}T170000`,
-          'SUMMARY:Liz Class Day',
+          'SUMMARY:Lil class',
           'END:VEVENT'
         );
       } else if (st === 'pto') {
@@ -471,7 +641,7 @@
           `UID:shiftsync-pto-${iso}@local`,
           `DTSTART;VALUE=DATE:${stamp(dt)}`,
           `DTEND;VALUE=DATE:${stamp(nextDt)}`,
-          'SUMMARY:Liz PTO',
+          'SUMMARY:Lil PTO',
           'END:VEVENT'
         );
       }
@@ -479,6 +649,51 @@
 
     lines.push('END:VCALENDAR');
     return lines.join('\r\n');
+  }
+
+  // Build Google Calendar deep links (1 per contiguous shift block inside the 28-day period)
+  function buildGoogleCalBlocks(startStr, dayStates) {
+    const days = getPeriodDays(startStr);
+    const pad = n => String(n).padStart(2, '0');
+    const stamp = dt => `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}`;
+
+    const periodShiftIndices = [];
+    for (let i = 0; i < 28; i++) {
+      if (getState(dayStates, toISO(days[i])) === 'shift') periodShiftIndices.push(i);
+    }
+
+    const blocks = [];
+    if (periodShiftIndices.length === 0) return blocks;
+
+    let cur = [periodShiftIndices[0]];
+    for (let i = 1; i < periodShiftIndices.length; i++) {
+      if (periodShiftIndices[i] === cur[cur.length - 1] + 1) cur.push(periodShiftIndices[i]);
+      else { blocks.push(cur); cur = [periodShiftIndices[i]]; }
+    }
+    blocks.push(cur);
+
+    return blocks.map(st => {
+      const firstDt = days[st[0]];
+      const lastDt = days[st[st.length - 1]];
+      const nextMorning = addDays(firstDt, 1);
+      const datesParam = `${stamp(firstDt)}T183000/${stamp(nextMorning)}T070000`;
+      const params = [
+        'action=TEMPLATE',
+        `text=${encodeURIComponent('Lil night shift')}`,
+        `dates=${datesParam}`
+      ];
+      if (st.length > 1) {
+        params.push(`recur=${encodeURIComponent(`RRULE:FREQ=DAILY;COUNT=${st.length}`)}`);
+      }
+      const label = st.length === 1
+        ? `${WDAYS[firstDt.getDay()]} ${fmtShort(firstDt)}`
+        : `${WDAYS[firstDt.getDay()]} ${fmtShort(firstDt)} - ${WDAYS[lastDt.getDay()]} ${fmtShort(lastDt)}`;
+      return {
+        label,
+        count: st.length,
+        url: `https://calendar.google.com/calendar/render?${params.join('&')}`
+      };
+    });
   }
 
   const api = {
@@ -494,12 +709,14 @@
     defaultRules,
     defaultSeed,
     getState,
+    scoreToLetter,
     analyzePeriod,
     optimizePeriod,
     encodeShareHash,
     decodeShareHash,
     buildCopySummary,
-    buildICS
+    buildICS,
+    buildGoogleCalBlocks
   };
 
   if (typeof module !== 'undefined' && module.exports) {

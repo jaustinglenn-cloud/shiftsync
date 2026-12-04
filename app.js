@@ -59,7 +59,7 @@
     el.textContent = msg;
     el.classList.add('is-visible');
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove('is-visible'), 2200);
+    showToast._t = setTimeout(() => el.classList.remove('is-visible'), 2400);
   }
 
   function toggleDay(iso, mode) {
@@ -73,6 +73,37 @@
     optSolutions = [];
     saveState();
     render();
+  }
+
+  function renderGoogleCalPanel() {
+    const listRoot = document.getElementById('gcal-list');
+    const blocks = S.buildGoogleCalBlocks(startDateStr, dayStates);
+    listRoot.innerHTML = '';
+    if (blocks.length === 0) {
+      listRoot.innerHTML = '<div class="gcal-row"><span>No shifts scheduled in this 4-week period yet.</span></div>';
+      return;
+    }
+    blocks.forEach(b => {
+      const row = document.createElement('div');
+      row.className = 'gcal-row';
+      const info = document.createElement('span');
+      info.textContent = `${b.label} (${b.count} ${b.count === 1 ? 'shift' : 'shifts'})`;
+
+      const link = document.createElement('a');
+      link.className = 'gcal-link';
+      link.href = b.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = 'Add to Google Cal';
+      link.addEventListener('click', () => {
+        link.classList.add('is-added');
+        link.textContent = 'Opened';
+      });
+
+      row.appendChild(info);
+      row.appendChild(link);
+      listRoot.appendChild(row);
+    });
   }
 
   function render() {
@@ -106,7 +137,7 @@
       carryRoot.appendChild(btn);
     });
 
-    // Compact 1-row metrics bar (Weekends, Fridays, Streaks)
+    // Compact 1-row metrics bar (Wknd, Fri, Streaks, Grade)
     const setMetric = (id, text, cls) => {
       const el = document.getElementById(id);
       el.className = `metric-inline ${cls || ''}`;
@@ -127,11 +158,17 @@
     const lens = stats.periodStreaks.map(s => s.length);
     if (lens.length === 0) {
       setMetric('m-streaks', 'None', '');
-    } else if (stats.badStreaks.length === 0) {
+    } else if (stats.badStreaks.length === 0 && stats.classInto3Violations.length === 0) {
       setMetric('m-streaks', lens.join('-'), 'is-ok');
     } else {
       setMetric('m-streaks', lens.join('-'), 'is-bad');
     }
+
+    setMetric(
+      'm-grade',
+      stats.gradeLetter,
+      stats.gradeTier ? `is-${stats.gradeTier}` : ''
+    );
 
     // Calendar grid
     const gridRoot = document.getElementById('grid-root');
@@ -186,8 +223,11 @@
 
         const tag = document.createElement('span');
         tag.className = 'day-tag';
-        if (st === 'shift') tag.textContent = isPreClass ? 'Pre-cls!' : 'Shift';
-        else if (st === 'class') tag.textContent = 'Class';
+        if (st === 'shift') {
+          if (isPreClass) tag.textContent = 'Pre-cls!';
+          else if (streakInfo && streakInfo.classInto3) tag.textContent = 'Cls->3!';
+          else tag.textContent = 'Shift';
+        } else if (st === 'class') tag.textContent = 'Class';
         else if (st === 'pto') tag.textContent = 'PTO';
         else if (st === 'booked') tag.textContent = 'Busy';
         else if (isPreClass) tag.textContent = 'Pre-cls';
@@ -275,7 +315,7 @@
       gridRoot.appendChild(wrap);
     }
 
-    // Summary block
+    // Summary & Grade Breakdown
     const streakBar = document.getElementById('streak-bar');
     if (stats.periodStreaks.length === 0 && stats.totalPto === 0) {
       streakBar.innerHTML = '<span>Tap any day to place a shift, or run Auto-Optimize.</span>';
@@ -289,20 +329,17 @@
           }).join(' · ')
         : 'None';
 
-      const issues = [];
-      if (stats.badStreaks.length > 0) issues.push('Has 1-day solo or 4+ streak');
-      if (stats.preClassViolations.length > 0) issues.push('Shift before class');
-      if (!stats.weeksValid) issues.push(`Credited ${stats.totalCredited}/${stats.totalTarget}`);
-      if (stats.wkndCount < rules.minWeekends) issues.push(`Need ${rules.minWeekends - stats.wkndCount} more wknd`);
-      if (stats.friCount < rules.minFridays) issues.push(`Need ${rules.minFridays - stats.friCount} Fri`);
-
-      const statusCls = issues.length === 0 ? 'is-ok' : 'is-warn';
+      const statusCls = stats.allValid ? (stats.gradeTier === 'ok' ? 'is-ok' : 'is-warn') : 'is-bad';
       const ptoNote = stats.totalPto > 0 ? ` · ${stats.totalPto} PTO` : '';
-      const statusText = issues.length === 0
-        ? `All rules met · ${stats.satCount} Sat / ${stats.sunCount} Sun${ptoNote} · ${stats.freeFriSat}/4 Fri-Sats free`
-        : issues.join(' · ');
+      const statusText = stats.allValid
+        ? `Grade ${stats.gradeLetter} (${stats.score}/100) · ${stats.satCount} Sat / ${stats.sunCount} Sun${ptoNote}`
+        : stats.hardViolations.join(' · ');
 
-      streakBar.innerHTML = `<div><strong>Blocks:</strong> ${blocksText}</div><div class="summary-status ${statusCls}">${statusText}</div>`;
+      const notesHtml = stats.gradeNotes.length > 0
+        ? `<div class="grade-breakdown">${stats.gradeNotes.join(' · ')}</div>`
+        : (stats.allValid ? '<div class="grade-breakdown">Clean 2+ day recovery gaps, no class conflicts, minimal Thursdays.</div>' : '');
+
+      streakBar.innerHTML = `<div><strong>Blocks:</strong> ${blocksText}</div><div class="summary-status ${statusCls}">${statusText}</div>${notesHtml}`;
     }
 
     const optBtn = document.getElementById('opt-btn');
@@ -314,6 +351,10 @@
     document.getElementById('rule-fris').value = rules.minFridays;
     document.getElementById('rule-preclass').checked = rules.protectPreClass;
     updateUndoButton();
+
+    if (document.getElementById('gcal-panel').classList.contains('is-open')) {
+      renderGoogleCalPanel();
+    }
   }
 
   function applyOptimized(sol) {
@@ -330,7 +371,7 @@
     }
     saveState();
     render();
-    showToast(`Fit ${optIndex + 1}/${optSolutions.length}: ${sol.sat} Sat / ${sol.sun} Sun, ${sol.thu} Thu`);
+    showToast(`Fit ${optIndex + 1}/${optSolutions.length}: Grade ${sol.gradeLetter} (${sol.score}/100)`);
   }
 
   function runOptimize() {
@@ -406,6 +447,13 @@
     showToast('Cleared shifts for this 4-week period');
   });
 
+  document.getElementById('gcal-toggle-btn').addEventListener('click', (e) => {
+    const panel = document.getElementById('gcal-panel');
+    const open = panel.classList.toggle('is-open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+    if (open) renderGoogleCalPanel();
+  });
+
   document.getElementById('rules-toggle-btn').addEventListener('click', (e) => {
     const panel = document.getElementById('rules-panel');
     const open = panel.classList.toggle('is-open');
@@ -440,12 +488,12 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `shiftsync-${startDateStr}.ics`;
+    a.download = `lil-night-shifts-${startDateStr}.ics`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('Downloaded calendar (.ics) file');
+    showToast('Downloaded .ics (Lil night shift, 6:30 PM - 7:00 AM, no alerts)');
   });
 
   document.getElementById('rule-wknds').addEventListener('change', (e) => {

@@ -24,30 +24,26 @@
       --ink-muted: #6e6c67;
       --hairline: #e6e3dc;
 
-      /* Softer, cohesive dusty slate-blue for Shift */
       --shift-bg: #4a6b8a;
       --shift-hover: #3f5d79;
       --shift-ink: #ffffff;
 
-      /* Warm ochre for Class */
       --class-bg: #fef6e4;
       --class-border: #dfa338;
       --class-ink: #8a520f;
 
-      /* Calm sage for PTO */
       --pto-bg: #eaf4ee;
       --pto-border: #6ba887;
       --pto-ink: #1e5a3f;
 
-      /* Quiet cream for Pre-class */
       --preclass-bg: #faf8f2;
 
-      /* Muted rose for Busy / Unavailable */
       --busy-bg: #fdf1f1;
       --busy-border: #e59aa2;
       --busy-ink: #992b38;
 
       --ok-dot: #10b981;
+      --ok-bg: #ecfdf5;
       --ok-ink: #065f46;
       --warn-dot: #d97706;
       --warn-ink: #92400e;
@@ -58,7 +54,6 @@
       --radius-md: 12px;
       --radius-sm: 10px;
 
-      /* Strict 3-size body typography scale */
       --fs-title: 1.0625rem;
       --fs-body: 0.9375rem;
       --fs-sm: 0.8125rem;
@@ -159,12 +154,12 @@
       cursor: pointer;
     }
 
-    /* Compact Single-Row Metrics Strip (Weekends, Fridays, Streaks) */
+    /* Compact Single-Row Metrics Strip (Wknd, Fri, Streaks, Grade) */
     .metrics-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       border-top: 1px solid var(--hairline);
       border-bottom: 1px solid var(--hairline);
       padding: 8px 4px;
@@ -176,7 +171,7 @@
     .metric-inline {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       white-space: nowrap;
     }
 
@@ -202,6 +197,7 @@
     .metric-inline.is-warn .status-dot { background: var(--warn-dot); }
     .metric-inline.is-bad .status-dot { background: var(--bad-dot); }
     .metric-inline.is-bad .m-val { color: var(--bad-ink); }
+    .metric-inline.is-ok .m-val.is-grade { color: var(--ok-ink); }
 
     /* Main Calendar Sheet */
     .sheet {
@@ -284,7 +280,7 @@
     .btn-ghost:hover:not(:disabled) { background: var(--surface-subtle); color: var(--ink); }
     .btn-ghost:disabled { opacity: 0.35; cursor: default; }
 
-    /* Calendar Grid: 7 clear days + slim separated tally margin */
+    /* Calendar Grid: 7 days + slim separated tally margin */
     .cal-layout-hdr {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 36px;
@@ -330,7 +326,6 @@
       gap: 6px;
     }
 
-    /* Editorial Calendar Tile: Date top-left, Status bottom-left */
     .day-cell {
       position: relative;
       overflow: hidden;
@@ -352,12 +347,8 @@
     .day-cell:hover { background: var(--surface-subtle); }
     .day-cell:active { transform: scale(0.96); }
 
-    .day-cell.is-wknd-col {
-      background: var(--surface-subtle);
-    }
-    .day-cell.is-wknd-col:hover {
-      background: var(--surface-hover);
-    }
+    .day-cell.is-wknd-col { background: var(--surface-subtle); }
+    .day-cell.is-wknd-col:hover { background: var(--surface-hover); }
 
     .day-cell.is-preclass {
       background: var(--preclass-bg);
@@ -446,7 +437,6 @@
     }
     .day-cell.state-off .day-tag:empty { display: none; }
 
-    /* Slender margin week tally (distinct from calendar days) */
     .week-tally {
       border-left: 1px solid var(--hairline);
       padding-left: 8px;
@@ -473,7 +463,6 @@
     .week-tally.is-bad { color: var(--bad-ink); }
     .week-tally.is-bad .wk-dot { background: var(--bad-dot); }
 
-    /* Boundary Carryover Bar */
     .boundary-bar {
       margin-top: 14px;
       padding-top: 12px;
@@ -513,7 +502,7 @@
       color: var(--shift-ink);
     }
 
-    /* Summary & Utilities */
+    /* Summary & Grade Breakdown */
     .summary-block {
       margin-top: 14px;
       padding: 0 4px;
@@ -527,6 +516,8 @@
     .summary-status { font-weight: 500; color: var(--ink); }
     .summary-status.is-ok { color: var(--ok-ink); }
     .summary-status.is-warn { color: var(--warn-ink); }
+    .summary-status.is-bad { color: var(--bad-ink); }
+    .grade-breakdown { color: var(--ink-muted); }
 
     .utility-bar {
       margin-top: 14px;
@@ -560,7 +551,7 @@
     }
     .util-btn:hover { background: var(--surface-subtle); color: var(--ink); }
 
-    .rules-panel {
+    .panel-drawer {
       margin-top: 12px;
       background: var(--surface);
       border: 1px solid var(--hairline);
@@ -569,7 +560,75 @@
       font-size: var(--fs-sm);
       display: none;
     }
-    .rules-panel.is-open { display: block; }
+    .panel-drawer.is-open { display: block; }
+
+    .drawer-title {
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 6px;
+    }
+
+    .drawer-sub {
+      margin: 0 0 12px;
+      color: var(--ink-muted);
+    }
+
+    .gcal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .gcal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border-radius: 8px;
+    }
+
+    .gcal-link {
+      text-decoration: none;
+      background: var(--shift-bg);
+      color: var(--shift-ink);
+      font-weight: 600;
+      font-size: var(--fs-sm);
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: background 140ms;
+    }
+    .gcal-link:hover { background: var(--shift-hover); }
+    .gcal-link.is-added {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+
+    .gcal-footer {
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--ink-muted);
+    }
+
+    .gcal-footer a, .gcal-footer button {
+      color: var(--ink);
+      font-weight: 600;
+      text-decoration: underline;
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      cursor: pointer;
+    }
 
     .rules-grid {
       display: grid;
@@ -635,7 +694,7 @@
     @media (max-width: 560px) {
       .app { padding-left: 10px; padding-right: 10px; }
       .sheet { padding: 12px 9px; border-radius: 16px; }
-      .metrics-bar { gap: 8px; font-size: 0.75rem; padding: 7px 2px; }
+      .metrics-bar { gap: 6px; font-size: 0.72rem; padding: 7px 2px; }
       .cal-layout-hdr, .week-row-wrap { grid-template-columns: minmax(0, 1fr) 28px; gap: 6px; }
       .week-headers, .week-days { gap: 4px; }
       .week-headers { padding-left: 4px; font-size: 0.75rem; }
@@ -683,6 +742,11 @@
         <span class="m-lbl">Streaks</span>
         <span class="m-val">None</span>
       </div>
+      <div class="metric-inline" id="m-grade">
+        <span class="status-dot"></span>
+        <span class="m-lbl">Grade</span>
+        <span class="m-val is-grade">--</span>
+      </div>
     </section>
 
     <section class="sheet" aria-label="4-week schedule grid">
@@ -724,17 +788,26 @@
 
     <div class="utility-bar">
       <div class="utility-links">
-        <button type="button" class="util-btn" id="copy-btn">Copy summary</button>
+        <button type="button" class="util-btn" id="gcal-toggle-btn" aria-expanded="false">Add to Google Calendar</button>
+        <button type="button" class="util-btn" id="copy-btn">Copy</button>
         <button type="button" class="util-btn" id="share-btn">Share link</button>
-        <button type="button" class="util-btn" id="ics-btn">Export .ics</button>
       </div>
       <div class="utility-links">
-        <button type="button" class="util-btn" id="clear-btn">Clear shifts</button>
+        <button type="button" class="util-btn" id="clear-btn">Clear</button>
         <button type="button" class="util-btn" id="rules-toggle-btn" aria-expanded="false">Rules</button>
       </div>
     </div>
 
-    <div class="rules-panel" id="rules-panel">
+    <div class="panel-drawer" id="gcal-panel">
+      <p class="drawer-title">Add "Lil night shift" to Google Calendar</p>
+      <p class="drawer-sub">6:30 PM - 7:00 AM, no reminders. Tap each block to open directly in Google Calendar (each multi-night block is pre-set as a daily repeat).</p>
+      <div class="gcal-list" id="gcal-list"></div>
+      <div class="gcal-footer">
+        <span>Bulk import (desktop): <button type="button" id="ics-btn">Download .ics (no alerts)</button> then <a href="https://calendar.google.com/calendar/u/0/r/settings/export" target="_blank" rel="noopener">Import to Google Calendar</a></span>
+      </div>
+    </div>
+
+    <div class="panel-drawer" id="rules-panel">
       <div class="rules-grid">
         <label class="rule-item">
           <span>Min weekends</span>
