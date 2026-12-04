@@ -95,9 +95,9 @@
     .wordmark {
       margin: 0;
       font-family: 'Instrument Serif', Georgia, serif;
-      font-size: 2rem;
+      font-size: 2.5rem;
       font-weight: 400;
-      line-height: 1;
+      line-height: 0.95;
       letter-spacing: -0.02em;
       color: var(--ink);
     }
@@ -154,7 +154,7 @@
       cursor: pointer;
     }
 
-    /* Compact Single-Row Metrics Strip (Wknd, Fri, Streaks, Grade) */
+    /* Compact Single-Row Metrics Strip */
     .metrics-bar {
       display: flex;
       align-items: center;
@@ -247,23 +247,9 @@
     .primary-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
+      margin-left: auto;
     }
-
-    .btn-primary {
-      border: none;
-      background: var(--shift-bg);
-      color: var(--shift-ink);
-      font-family: inherit;
-      font-size: var(--fs-sm);
-      font-weight: 600;
-      padding: 8px 15px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background 140ms;
-    }
-    .btn-primary:hover { background: var(--shift-hover); }
-    .btn-primary:active { transform: scale(0.97); }
 
     .btn-ghost {
       border: none;
@@ -280,7 +266,62 @@
     .btn-ghost:hover:not(:disabled) { background: var(--surface-subtle); color: var(--ink); }
     .btn-ghost:disabled { opacity: 0.35; cursor: default; }
 
-    /* Calendar Grid: 7 days + slim separated tally margin */
+    /* Wide Auto-Optimize & Fit Stepper Pill */
+    .btn-primary {
+      border: none;
+      background: var(--shift-bg);
+      color: var(--shift-ink);
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      min-width: 152px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background 140ms;
+    }
+    .btn-primary:hover { background: var(--shift-hover); }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .fit-stepper {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      min-width: 152px;
+      background: var(--shift-bg);
+      color: var(--shift-ink);
+      border-radius: 999px;
+      padding: 3px 4px;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .fit-stepper.is-active { display: inline-flex; }
+
+    .fit-arrow {
+      border: none;
+      background: transparent;
+      color: var(--shift-ink);
+      width: 30px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      font-size: var(--fs-title);
+      cursor: pointer;
+      transition: background 140ms;
+    }
+    .fit-arrow:hover { background: rgba(255, 255, 255, 0.16); }
+
+    .fit-count {
+      padding: 0 8px;
+      white-space: nowrap;
+    }
+
+    /* Calendar Grid: 7 centered days + slim separated tally margin */
     .cal-layout-hdr {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 36px;
@@ -293,8 +334,7 @@
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 6px;
-      text-align: left;
-      padding-left: 6px;
+      text-align: center;
       font-size: var(--fs-sm);
       font-weight: 500;
       color: var(--ink-muted);
@@ -463,31 +503,29 @@
     .week-tally.is-bad { color: var(--bad-ink); }
     .week-tally.is-bad .wk-dot { background: var(--bad-dot); }
 
-    .boundary-bar {
-      margin-top: 14px;
-      padding-top: 12px;
+    /* Spatial directional edge-links (replaces cluttered boundary bar) */
+    .edge-links {
+      margin-top: 12px;
+      padding-top: 10px;
       border-top: 1px solid var(--hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
       gap: 8px;
-      font-size: var(--fs-sm);
-      color: var(--ink-muted);
     }
 
-    .carryover-pills {
-      display: flex;
-      flex-wrap: wrap;
+    .edge-group {
+      display: inline-flex;
+      align-items: center;
       gap: 6px;
     }
 
-    .carry-btn {
-      border: 1px solid var(--hairline);
-      background: var(--bg);
-      color: var(--ink);
+    .edge-pill {
+      border: 1px dashed var(--hairline);
+      background: transparent;
+      color: var(--ink-muted);
       font-family: inherit;
-      font-size: var(--fs-sm);
+      font-size: 0.75rem;
       font-weight: 500;
       padding: 4px 10px;
       border-radius: 999px;
@@ -495,29 +533,13 @@
       font-variant-numeric: tabular-nums;
       transition: background 150ms, color 150ms, border-color 150ms;
     }
-    .carry-btn:hover { background: var(--surface-subtle); }
-    .carry-btn.is-on {
+    .edge-pill:hover { background: var(--surface-subtle); color: var(--ink); }
+    .edge-pill.is-on {
+      border-style: solid;
       background: var(--shift-bg);
       border-color: var(--shift-bg);
       color: var(--shift-ink);
     }
-
-    /* Summary & Grade Breakdown */
-    .summary-block {
-      margin-top: 14px;
-      padding: 0 4px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: var(--fs-sm);
-      color: var(--ink-muted);
-    }
-    .summary-block strong { color: var(--ink); font-weight: 600; }
-    .summary-status { font-weight: 500; color: var(--ink); }
-    .summary-status.is-ok { color: var(--ok-ink); }
-    .summary-status.is-warn { color: var(--warn-ink); }
-    .summary-status.is-bad { color: var(--bad-ink); }
-    .grade-breakdown { color: var(--ink-muted); }
 
     .utility-bar {
       margin-top: 14px;
@@ -556,28 +578,17 @@
       background: var(--surface);
       border: 1px solid var(--hairline);
       border-radius: var(--radius-md);
-      padding: 14px;
+      padding: 12px;
       font-size: var(--fs-sm);
       display: none;
     }
     .panel-drawer.is-open { display: block; }
 
-    .drawer-title {
-      font-weight: 600;
-      color: var(--ink);
-      margin: 0 0 6px;
-    }
-
-    .drawer-sub {
-      margin: 0 0 12px;
-      color: var(--ink-muted);
-    }
-
     .gcal-list {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .gcal-row {
@@ -608,7 +619,7 @@
     }
 
     .gcal-footer {
-      padding-top: 10px;
+      padding-top: 8px;
       border-top: 1px solid var(--hairline);
       display: flex;
       align-items: center;
@@ -660,13 +671,6 @@
       text-align: center;
     }
 
-    .hint-line {
-      margin: 14px 0 0;
-      font-size: var(--fs-sm);
-      color: var(--ink-muted);
-      text-align: center;
-    }
-
     .toast {
       position: fixed;
       left: 50%;
@@ -694,17 +698,18 @@
     @media (max-width: 560px) {
       .app { padding-left: 10px; padding-right: 10px; }
       .sheet { padding: 12px 9px; border-radius: 16px; }
+      .wordmark { font-size: 2.15rem; }
       .metrics-bar { gap: 6px; font-size: 0.72rem; padding: 7px 2px; }
       .cal-layout-hdr, .week-row-wrap { grid-template-columns: minmax(0, 1fr) 28px; gap: 6px; }
       .week-headers, .week-days { gap: 4px; }
-      .week-headers { padding-left: 4px; font-size: 0.75rem; }
+      .week-headers { font-size: 0.75rem; }
       .day-cell { min-height: 68px; padding: 6px 6px; }
       .day-num { font-size: var(--fs-sm); }
       .day-month { font-size: 0.625rem; }
       .day-tag { font-size: 0.65rem; }
       .week-tally { padding-left: 5px; font-size: 0.7rem; }
       .seg-btn { padding: 6px 9px; font-size: 0.75rem; }
-      .wordmark { font-size: 1.75rem; }
+      .btn-primary, .fit-stepper { min-width: 138px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -760,6 +765,11 @@
         <div class="primary-actions">
           <button type="button" class="btn-ghost" id="undo-btn" disabled>Undo</button>
           <button type="button" class="btn-primary" id="opt-btn">Auto-Optimize</button>
+          <div class="fit-stepper" id="fit-stepper" role="group" aria-label="Cycle optimized fits">
+            <button type="button" class="fit-arrow" id="fit-prev" aria-label="Previous fit">&lsaquo;</button>
+            <span class="fit-count" id="fit-count">1 / 12</span>
+            <button type="button" class="fit-arrow" id="fit-next" aria-label="Next fit">&rsaquo;</button>
+          </div>
         </div>
       </div>
 
@@ -778,10 +788,7 @@
 
       <div id="grid-root"></div>
 
-      <div class="boundary-bar">
-        <span>Boundary shifts</span>
-        <div class="carryover-pills" id="carryover-pills"></div>
-      </div>
+      <div class="edge-links" id="edge-links"></div>
     </section>
 
     <div class="utility-bar">
@@ -797,11 +804,10 @@
     </div>
 
     <div class="panel-drawer" id="gcal-panel">
-      <p class="drawer-title">Add "Lil night shift" to Google Calendar</p>
-      <p class="drawer-sub">6:30 PM - 7:00 AM, no reminders. Tap each block to open directly in Google Calendar (each multi-night block is pre-set as a daily repeat).</p>
       <div class="gcal-list" id="gcal-list"></div>
       <div class="gcal-footer">
-        <span>Bulk import (desktop): <button type="button" id="ics-btn">Download .ics (no alerts)</button> then <a href="https://calendar.google.com/calendar/u/0/r/settings/export" target="_blank" rel="noopener">Import to Google Calendar</a></span>
+        <button type="button" id="ics-btn">Download .ics</button>
+        <a href="https://calendar.google.com/calendar/u/0/r/settings/export" target="_blank" rel="noopener">Google Calendar Import</a>
       </div>
     </div>
 
@@ -821,7 +827,6 @@
         </label>
       </div>
     </div>
-
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

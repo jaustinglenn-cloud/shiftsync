@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shiftsync-v6';
+const CACHE_NAME = 'shiftsync-v7';
 const ASSETS = ['./', './index.html', './scheduler.js', './app.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {

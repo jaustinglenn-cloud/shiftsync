@@ -80,21 +80,21 @@
     const blocks = S.buildGoogleCalBlocks(startDateStr, dayStates);
     listRoot.innerHTML = '';
     if (blocks.length === 0) {
-      listRoot.innerHTML = '<div class="gcal-row"><span>No shifts scheduled in this 4-week period yet.</span></div>';
+      listRoot.innerHTML = '<div class="gcal-row"><span>No shifts scheduled yet.</span></div>';
       return;
     }
     blocks.forEach(b => {
       const row = document.createElement('div');
       row.className = 'gcal-row';
       const info = document.createElement('span');
-      info.textContent = `${b.label} (${b.count} ${b.count === 1 ? 'shift' : 'shifts'})`;
+      info.textContent = `${b.label} (${b.count})`;
 
       const link = document.createElement('a');
       link.className = 'gcal-link';
       link.href = b.url;
       link.target = '_blank';
       link.rel = 'noopener';
-      link.textContent = 'Add to Google Cal';
+      link.textContent = 'Add';
       link.addEventListener('click', () => {
         link.classList.add('is-added');
         link.textContent = 'Opened';
@@ -106,6 +106,76 @@
     });
   }
 
+  function renderEdgeLinks(base) {
+    const root = document.getElementById('edge-links');
+    root.innerHTML = '';
+
+    const leftGroup = document.createElement('div');
+    leftGroup.className = 'edge-group';
+
+    const prevSatDt = S.addDays(base, -1);
+    const prevSatIso = S.toISO(prevSatDt);
+    const prevSatOn = S.getState(dayStates, prevSatIso) === 'shift';
+
+    const prevFriDt = S.addDays(base, -2);
+    const prevFriIso = S.toISO(prevFriDt);
+    const prevFriOn = S.getState(dayStates, prevFriIso) === 'shift';
+
+    // Only show Fri carryover pill when Sat carryover is active (keeps default super clean)
+    if (prevSatOn || prevFriOn) {
+      const friBtn = document.createElement('button');
+      friBtn.type = 'button';
+      friBtn.className = `edge-pill ${prevFriOn ? 'is-on' : ''}`;
+      friBtn.textContent = `← ${S.WDAYS[prevFriDt.getDay()]} ${prevFriDt.getDate()}`;
+      friBtn.setAttribute('aria-pressed', String(prevFriOn));
+      friBtn.addEventListener('click', () => {
+        pushUndo();
+        if (prevFriOn) delete dayStates[prevFriIso];
+        else dayStates[prevFriIso] = 'shift';
+        optSolutions = [];
+        saveState();
+        render();
+      });
+      leftGroup.appendChild(friBtn);
+    }
+
+    const satBtn = document.createElement('button');
+    satBtn.type = 'button';
+    satBtn.className = `edge-pill ${prevSatOn ? 'is-on' : ''}`;
+    satBtn.textContent = `← ${S.WDAYS[prevSatDt.getDay()]} ${S.fmtShort(prevSatDt)}`;
+    satBtn.setAttribute('aria-pressed', String(prevSatOn));
+    satBtn.addEventListener('click', () => {
+      pushUndo();
+      if (prevSatOn) delete dayStates[prevSatIso];
+      else dayStates[prevSatIso] = 'shift';
+      optSolutions = [];
+      saveState();
+      render();
+    });
+    leftGroup.appendChild(satBtn);
+
+    const nextSunDt = S.addDays(base, 28);
+    const nextSunIso = S.toISO(nextSunDt);
+    const nextSunOn = S.getState(dayStates, nextSunIso) === 'shift';
+
+    const sunBtn = document.createElement('button');
+    sunBtn.type = 'button';
+    sunBtn.className = `edge-pill ${nextSunOn ? 'is-on' : ''}`;
+    sunBtn.textContent = `${S.WDAYS[nextSunDt.getDay()]} ${S.fmtShort(nextSunDt)} →`;
+    sunBtn.setAttribute('aria-pressed', String(nextSunOn));
+    sunBtn.addEventListener('click', () => {
+      pushUndo();
+      if (nextSunOn) delete dayStates[nextSunIso];
+      else dayStates[nextSunIso] = 'shift';
+      optSolutions = [];
+      saveState();
+      render();
+    });
+
+    root.appendChild(leftGroup);
+    root.appendChild(sunBtn);
+  }
+
   function render() {
     document.getElementById('start-date').value = startDateStr;
     document.getElementById('period-range').textContent = S.fmtRange(startDateStr);
@@ -114,30 +184,8 @@
     const days = S.getPeriodDays(startDateStr);
     const stats = S.analyzePeriod(startDateStr, dayStates, rules);
 
-    // Boundary shifts (-2, -1, 28)
-    const carryRoot = document.getElementById('carryover-pills');
-    carryRoot.innerHTML = '';
-    [-2, -1, 28].forEach(off => {
-      const dt = S.addDays(base, off);
-      const iso = S.toISO(dt);
-      const isOn = S.getState(dayStates, iso) === 'shift';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `carry-btn ${isOn ? 'is-on' : ''}`;
-      btn.textContent = `${S.WDAYS[dt.getDay()]} ${S.fmtShort(dt)}`;
-      btn.setAttribute('aria-pressed', String(isOn));
-      btn.addEventListener('click', () => {
-        pushUndo();
-        if (isOn) delete dayStates[iso];
-        else dayStates[iso] = 'shift';
-        optSolutions = [];
-        saveState();
-        render();
-      });
-      carryRoot.appendChild(btn);
-    });
+    renderEdgeLinks(base);
 
-    // Compact 1-row metrics bar (Wknd, Fri, Streaks, Grade)
     const setMetric = (id, text, cls) => {
       const el = document.getElementById(id);
       el.className = `metric-inline ${cls || ''}`;
@@ -170,7 +218,6 @@
       stats.gradeTier ? `is-${stats.gradeTier}` : ''
     );
 
-    // Calendar grid
     const gridRoot = document.getElementById('grid-root');
     gridRoot.innerHTML = '';
 
@@ -329,10 +376,17 @@
       }
     };
 
+    // Toggle between Auto-Optimize button and ‹ X / N › fit stepper pill
     const optBtn = document.getElementById('opt-btn');
-    optBtn.textContent = optSolutions.length > 1
-      ? `Next Fit (${optIndex + 1}/${optSolutions.length})`
-      : 'Auto-Optimize';
+    const stepper = document.getElementById('fit-stepper');
+    if (optSolutions.length > 0) {
+      optBtn.style.display = 'none';
+      stepper.classList.add('is-active');
+      document.getElementById('fit-count').textContent = `${optIndex + 1} / ${optSolutions.length}`;
+    } else {
+      optBtn.style.display = '';
+      stepper.classList.remove('is-active');
+    }
 
     document.getElementById('rule-wknds').value = rules.minWeekends;
     document.getElementById('rule-fris').value = rules.minFridays;
@@ -362,11 +416,6 @@
   }
 
   function runOptimize() {
-    if (optSolutions.length > 1) {
-      optIndex = (optIndex + 1) % optSolutions.length;
-      applyOptimized(optSolutions[optIndex]);
-      return;
-    }
     const res = S.optimizePeriod(startDateStr, dayStates, rules, 12);
     if (res.error) {
       showToast(res.error);
@@ -375,6 +424,12 @@
     optSolutions = res.solutions;
     optIndex = 0;
     applyOptimized(optSolutions[0]);
+  }
+
+  function stepFit(delta) {
+    if (optSolutions.length === 0) return;
+    optIndex = (optIndex + delta + optSolutions.length) % optSolutions.length;
+    applyOptimized(optSolutions[optIndex]);
   }
 
   document.querySelectorAll('.seg-btn').forEach(btn => {
@@ -412,6 +467,8 @@
   });
 
   document.getElementById('opt-btn').addEventListener('click', runOptimize);
+  document.getElementById('fit-prev').addEventListener('click', () => stepFit(-1));
+  document.getElementById('fit-next').addEventListener('click', () => stepFit(1));
 
   document.getElementById('undo-btn').addEventListener('click', () => {
     if (undoStack.length === 0) return;
@@ -475,12 +532,12 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `lil-night-shifts-${startDateStr}.ics`;
+    a.download = `night-shifts-${startDateStr}.ics`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('Downloaded .ics (Lil night shift, 6:30 PM - 7:00 AM, no alerts)');
+    showToast('Downloaded Night Shift .ics');
   });
 
   document.getElementById('rule-wknds').addEventListener('change', (e) => {

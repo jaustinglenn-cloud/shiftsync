@@ -606,7 +606,7 @@
       'VERSION:2.0',
       'PRODID:-//ShiftSync//4-Week Shift Planner//EN',
       'CALSCALE:GREGORIAN',
-      'X-WR-CALNAME:Lil night shift'
+      'X-WR-CALNAME:Night Shift'
     ];
     const pad = n => String(n).padStart(2, '0');
     const stamp = dt => `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}`;
@@ -621,7 +621,7 @@
           `UID:shiftsync-shift-${iso}@local`,
           `DTSTART:${stamp(dt)}T183000`,
           `DTEND:${stamp(nextDt)}T070000`,
-          'SUMMARY:Lil night shift',
+          'SUMMARY:Night Shift',
           'TRANSP:OPAQUE',
           'END:VEVENT'
         );
@@ -631,7 +631,7 @@
           `UID:shiftsync-class-${iso}@local`,
           `DTSTART:${stamp(dt)}T080000`,
           `DTEND:${stamp(dt)}T170000`,
-          'SUMMARY:Lil class',
+          'SUMMARY:Class',
           'END:VEVENT'
         );
       } else if (st === 'pto') {
@@ -641,7 +641,7 @@
           `UID:shiftsync-pto-${iso}@local`,
           `DTSTART;VALUE=DATE:${stamp(dt)}`,
           `DTEND;VALUE=DATE:${stamp(nextDt)}`,
-          'SUMMARY:Lil PTO',
+          'SUMMARY:PTO',
           'END:VEVENT'
         );
       }
@@ -679,7 +679,7 @@
       const datesParam = `${stamp(firstDt)}T183000/${stamp(nextMorning)}T070000`;
       const params = [
         'action=TEMPLATE',
-        `text=${encodeURIComponent('Lil night shift')}`,
+        `text=${encodeURIComponent('Night Shift')}`,
         `dates=${datesParam}`
       ];
       if (st.length > 1) {
