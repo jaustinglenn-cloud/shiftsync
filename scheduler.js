@@ -81,7 +81,9 @@
     const base = parseISO(startStr);
     const days = getPeriodDays(startStr);
 
-    let totalShifts = 0;
+    let totalWorked = 0;
+    let totalPto = 0;
+    let totalCredited = 0;
     let totalTarget = 0;
     let wkndCount = 0;
     let satCount = 0;
@@ -90,7 +92,7 @@
     let thuCount = 0;
     const preClassViolations = [];
 
-    // Include carryover (-2 = prev Fri, -1 = prev Sat) and lookahead (28 = next Sun, 29 = next Mon)
+    // Streaks count ONLY worked shifts (PTO does not bridge or form work streaks)
     const shiftIndices = [];
     for (const off of [-2, -1]) {
       if (getState(dayStates, toISO(addDays(base, off))) === 'shift') {
@@ -101,6 +103,7 @@
     const weekSummary = [];
     for (let w = 0; w < 4; w++) {
       let shifts = 0;
+      let pto = 0;
       let hasClass = false;
       for (let d = 0; d < 7; d++) {
         const idx = w * 7 + d;
@@ -108,9 +111,13 @@
         const iso = toISO(dt);
         const st = getState(dayStates, iso);
         if (st === 'class') hasClass = true;
+        if (st === 'pto') {
+          pto++;
+          totalPto++;
+        }
         if (st === 'shift') {
           shifts++;
-          totalShifts++;
+          totalWorked++;
           shiftIndices.push(idx);
           const wd = dt.getDay();
           if (wd === 0 || wd === 6) wkndCount++;
@@ -125,9 +132,11 @@
           }
         }
       }
+      const credited = shifts + pto;
       const target = hasClass ? r.classWeekShifts : r.shiftsPerWeek;
+      totalCredited += credited;
       totalTarget += target;
-      weekSummary.push({ week: w + 1, shifts, target, hasClass });
+      weekSummary.push({ week: w + 1, shifts, pto, credited, target, hasClass });
     }
 
     for (const off of [28, 29]) {
@@ -150,7 +159,6 @@
       streaks.push(cur);
     }
 
-    // Streaks that overlap the 28-day period
     const periodStreaks = streaks.filter(s => s.some(idx => idx >= 0 && idx < 28));
     const badStreakIndices = new Set();
     const streakByDay = {};
@@ -171,8 +179,6 @@
       });
     });
 
-    // Count completely free Fri-Sun weekends (where Fri, Sat, Sun are all non-shift)
-    // Inside a Sun-Sat 4-week block, Fri-Sat pairs are indices (5,6), (12,13), (19,20), (26,27)
     let freeFriSat = 0;
     for (let w = 0; w < 4; w++) {
       const fIdx = w * 7 + 5;
@@ -184,7 +190,7 @@
     }
 
     const badStreaks = periodStreaks.filter(s => s.length < r.minStreak || s.length > r.maxStreak);
-    const weeksValid = weekSummary.every(w => w.shifts === w.target);
+    const weeksValid = weekSummary.every(w => w.credited === w.target);
     const allValid = weeksValid &&
       wkndCount >= r.minWeekends &&
       friCount >= r.minFridays &&
@@ -192,7 +198,9 @@
       preClassViolations.length === 0;
 
     return {
-      totalShifts,
+      totalWorked,
+      totalPto,
+      totalCredited,
       totalTarget,
       wkndCount,
       satCount,
@@ -212,6 +220,8 @@
   }
 
   function combinations(arr, k) {
+    if (k === 0) return [[]];
+    if (k < 0 || k > arr.length) return [];
     const res = [];
     function bt(start, cur) {
       if (cur.length === k) {
@@ -247,22 +257,25 @@
     for (let w = 0; w < 4; w++) {
       const avail = [];
       let hasClass = false;
+      let ptoCount = 0;
       for (let d = 0; d < 7; d++) {
         const idx = w * 7 + d;
         const dt = days[idx];
         const iso = toISO(dt);
         const st = getState(dayStates, iso);
         if (st === 'class') hasClass = true;
+        if (st === 'pto') { ptoCount++; continue; }
         if (st === 'class' || st === 'booked') continue;
 
         const nextIso = toISO(addDays(dt, 1));
         if (r.protectPreClass && getState(dayStates, nextIso) === 'class') continue;
         avail.push(idx);
       }
-      const target = hasClass ? r.classWeekShifts : r.shiftsPerWeek;
-      const combos = combinations(avail, target);
+      const weekTarget = hasClass ? r.classWeekShifts : r.shiftsPerWeek;
+      const neededWorked = Math.max(0, weekTarget - ptoCount);
+      const combos = combinations(avail, neededWorked);
       if (combos.length === 0) {
-        return { error: `Week ${w + 1} has fewer than ${target} available nights.`, solutions: [] };
+        return { error: `Week ${w + 1} needs ${neededWorked} open days for shifts.`, solutions: [] };
       }
       weekChoices.push(combos);
     }
@@ -280,7 +293,7 @@
 
             let wknd = 0, fri = 0, thu = 0, sat = 0, sun = 0;
             for (let k = 0; k < sched.length; k++) {
-              const wd = sched[k] % 7; // since startStr is Sunday, idx % 7 === weekday
+              const wd = sched[k] % 7;
               if (wd === 0) { wknd++; sun++; }
               else if (wd === 6) { wknd++; sat++; }
               else if (wd === 5) fri++;
@@ -291,48 +304,39 @@
             const full = prevOn.concat(sched, nextOn);
             let blocks = 0;
             let validStreaks = true;
-            let runLen = 1;
-            let runInPeriod = full[0] >= 0 && full[0] < 28;
-
-            for (let k = 1; k < full.length; k++) {
-              if (full[k] === full[k - 1] + 1) {
-                runLen++;
-                if (full[k] >= 0 && full[k] < 28) runInPeriod = true;
-              } else {
-                if (runInPeriod) {
-                  blocks++;
-                  if (runLen < r.minStreak || runLen > r.maxStreak) {
-                    validStreaks = false;
-                    break;
+            if (full.length > 0) {
+              let runLen = 1;
+              let runInPeriod = full[0] >= 0 && full[0] < 28;
+              for (let k = 1; k < full.length; k++) {
+                if (full[k] === full[k - 1] + 1) {
+                  runLen++;
+                  if (full[k] >= 0 && full[k] < 28) runInPeriod = true;
+                } else {
+                  if (runInPeriod) {
+                    blocks++;
+                    if (runLen < r.minStreak || runLen > r.maxStreak) {
+                      validStreaks = false;
+                      break;
+                    }
                   }
+                  runLen = 1;
+                  runInPeriod = full[k] >= 0 && full[k] < 28;
                 }
-                runLen = 1;
-                runInPeriod = full[k] >= 0 && full[k] < 28;
               }
-            }
-            if (validStreaks && runInPeriod) {
-              blocks++;
-              if (runLen < r.minStreak || runLen > r.maxStreak) validStreaks = false;
+              if (validStreaks && runInPeriod) {
+                blocks++;
+                if (runLen < r.minStreak || runLen > r.maxStreak) validStreaks = false;
+              }
             }
             if (!validStreaks) continue;
 
-            // Count free Fri-Sat weekends
             const schedSet = new Set(sched);
             let freeFriSat = 0;
             for (let w = 0; w < 4; w++) {
               if (!schedSet.has(w * 7 + 5) && !schedSet.has(w * 7 + 6)) freeFriSat++;
             }
 
-            found.push({
-              sched,
-              wknd,
-              fri,
-              thu,
-              sat,
-              sun,
-              blocks,
-              freeFriSat
-            });
+            found.push({ sched, wknd, fri, thu, sat, sun, blocks, freeFriSat });
           }
         }
       }
@@ -340,12 +344,11 @@
 
     if (found.length === 0) {
       return {
-        error: 'No schedule satisfies every constraint with 2-3 night streaks. Try freeing a blocked day or adjusting carryover.',
+        error: 'No valid schedule meets all rules with 2-3 day streaks. Try freeing a day or adjusting PTO.',
         solutions: []
       };
     }
 
-    // Rank: 0 Thursdays first, exact minimum weekends/Fridays, fewer Saturdays, more free Fri-Sats, fewer blocks
     found.sort((a, b) =>
       a.thu - b.thu ||
       (a.wknd - r.minWeekends) - (b.wknd - r.minWeekends) ||
@@ -355,7 +358,6 @@
       a.blocks - b.blocks
     );
 
-    // Deduplicate visually similar solutions while preserving diversity
     const picked = [];
     const seenSig = new Set();
     for (let i = 0; i < found.length && picked.length < limit; i++) {
@@ -372,8 +374,7 @@
 
   function encodeShareHash(startStr, dayStates) {
     const base = parseISO(startStr);
-    // Encode 32 days: offsets -2..29 (prior Fri/Sat + 28 period days + next Sun/Mon)
-    const map = { off: '0', shift: '1', class: '2', booked: '3' };
+    const map = { off: '0', shift: '1', class: '2', booked: '3', pto: '4' };
     let bits = '';
     for (let off = -2; off <= 29; off++) {
       const iso = toISO(addDays(base, off));
@@ -395,7 +396,7 @@
     }
     const startStr = snapToSunday(params.p);
     const base = parseISO(startStr);
-    const rev = { '0': 'off', '1': 'shift', '2': 'class', '3': 'booked' };
+    const rev = { '0': 'off', '1': 'shift', '2': 'class', '3': 'booked', '4': 'pto' };
     const dayStates = {};
     for (let i = 0; i < 32; i++) {
       const off = i - 2;
@@ -418,14 +419,15 @@
         const dt = days[w * 7 + d];
         const st = getState(dayStates, toISO(dt));
         if (st === 'shift') shifts.push(`${WDAYS[dt.getDay()]} ${fmtShort(dt)}`);
+        else if (st === 'pto') notes.push(`PTO ${WDAYS[dt.getDay()]} ${fmtShort(dt)}`);
         else if (st === 'class') notes.push(`Class ${WDAYS[dt.getDay()]} ${fmtShort(dt)}`);
       }
       const wk = stats.weekSummary[w];
       const suffix = notes.length ? ` (${notes.join(', ')})` : '';
-      lines.push(`Wk ${w + 1} [${wk.shifts}/${wk.target}]: ${shifts.join(', ') || 'None'}${suffix}`);
+      lines.push(`Wk ${w + 1} [${wk.credited}/${wk.target}]: ${shifts.join(', ') || 'None'}${suffix}`);
     }
     const lens = stats.periodStreaks.map(s => s.length).join('-') || 'None';
-    lines.push(`Weekends: ${stats.wkndCount}/${rules.minWeekends} | Fridays: ${stats.friCount}/${rules.minFridays} | Thursdays: ${stats.thuCount} | Streaks: ${lens}`);
+    lines.push(`Weekends: ${stats.wkndCount}/${rules.minWeekends} | Fridays: ${stats.friCount}/${rules.minFridays} | Streaks: ${lens}`);
     return lines.join('\n');
   }
 
@@ -434,7 +436,7 @@
     const lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//ShiftSync//4-Week Night Shift Planner//EN',
+      'PRODID:-//ShiftSync//4-Week Shift Planner//EN',
       'CALSCALE:GREGORIAN'
     ];
     const pad = n => String(n).padStart(2, '0');
@@ -450,7 +452,7 @@
           `UID:shiftsync-shift-${iso}@local`,
           `DTSTART:${stamp(dt)}T190000`,
           `DTEND:${stamp(nextDt)}T073000`,
-          'SUMMARY:Liz Night Shift',
+          'SUMMARY:Liz Shift',
           'END:VEVENT'
         );
       } else if (st === 'class') {
@@ -460,6 +462,16 @@
           `DTSTART:${stamp(dt)}T080000`,
           `DTEND:${stamp(dt)}T170000`,
           'SUMMARY:Liz Class Day',
+          'END:VEVENT'
+        );
+      } else if (st === 'pto') {
+        const nextDt = addDays(dt, 1);
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:shiftsync-pto-${iso}@local`,
+          `DTSTART;VALUE=DATE:${stamp(dt)}`,
+          `DTEND;VALUE=DATE:${stamp(nextDt)}`,
+          'SUMMARY:Liz PTO',
           'END:VEVENT'
         );
       }

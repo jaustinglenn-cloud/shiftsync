@@ -83,7 +83,7 @@
     const days = S.getPeriodDays(startDateStr);
     const stats = S.analyzePeriod(startDateStr, dayStates, rules);
 
-    // Boundary carryover (-2, -1) and lookahead (28)
+    // Boundary shifts (-2, -1, 28)
     const carryRoot = document.getElementById('carryover-pills');
     carryRoot.innerHTML = '';
     [-2, -1, 28].forEach(off => {
@@ -106,27 +106,22 @@
       carryRoot.appendChild(btn);
     });
 
-    // Quiet Metrics Strip
+    // Compact 1-row metrics bar (Weekends, Fridays, Streaks)
     const setMetric = (id, text, cls) => {
       const el = document.getElementById(id);
-      el.className = `metric ${cls || ''}`;
-      el.querySelector('.val-text').textContent = text;
+      el.className = `metric-inline ${cls || ''}`;
+      el.querySelector('.m-val').textContent = text;
     };
 
     setMetric(
       'm-wknd',
-      `${stats.wkndCount} / ${rules.minWeekends}`,
+      `${stats.wkndCount}/${rules.minWeekends}`,
       stats.wkndCount >= rules.minWeekends ? 'is-ok' : 'is-warn'
     );
     setMetric(
       'm-fri',
-      `${stats.friCount} / ${rules.minFridays}`,
+      `${stats.friCount}/${rules.minFridays}`,
       stats.friCount >= rules.minFridays ? 'is-ok' : 'is-warn'
-    );
-    setMetric(
-      'm-thu',
-      `${stats.thuCount}`,
-      stats.thuCount === 0 ? 'is-ok' : 'is-warn'
     );
 
     const lens = stats.periodStreaks.map(s => s.length);
@@ -143,8 +138,11 @@
     gridRoot.innerHTML = '';
 
     for (let w = 0; w < 4; w++) {
-      const row = document.createElement('div');
-      row.className = 'week-row';
+      const wrap = document.createElement('div');
+      wrap.className = 'week-row-wrap';
+
+      const daysRow = document.createElement('div');
+      daysRow.className = 'week-days';
 
       for (let d = 0; d < 7; d++) {
         const idx = w * 7 + d;
@@ -171,23 +169,34 @@
           if (nextSameRow) cell.classList.add('join-right');
         }
 
-        const isMonthStart = dt.getDate() === 1 || idx === 0;
+        const top = document.createElement('span');
+        top.className = 'day-top';
+
         const num = document.createElement('span');
-        num.className = `day-num${isMonthStart ? ' is-month-start' : ''}`;
-        num.textContent = isMonthStart ? S.fmtShort(dt) : String(dt.getDate());
+        num.className = 'day-num';
+        num.textContent = String(dt.getDate());
+        top.appendChild(num);
+
+        if (dt.getDate() === 1 || idx === 0) {
+          const mon = document.createElement('span');
+          mon.className = 'day-month';
+          mon.textContent = S.MONTHS[dt.getMonth()];
+          top.appendChild(mon);
+        }
 
         const tag = document.createElement('span');
         tag.className = 'day-tag';
-        if (st === 'shift') tag.textContent = isPreClass ? 'Pre-cls!' : 'Night';
+        if (st === 'shift') tag.textContent = isPreClass ? 'Pre-cls!' : 'Shift';
         else if (st === 'class') tag.textContent = 'Class';
-        else if (st === 'booked') tag.textContent = 'Booked';
+        else if (st === 'pto') tag.textContent = 'PTO';
+        else if (st === 'booked') tag.textContent = 'Busy';
         else if (isPreClass) tag.textContent = 'Pre-cls';
         else tag.textContent = '';
 
         const holdBar = document.createElement('span');
         holdBar.className = 'hold-progress';
 
-        cell.appendChild(num);
+        cell.appendChild(top);
         cell.appendChild(tag);
         cell.appendChild(holdBar);
 
@@ -216,8 +225,8 @@
             if (navigator.vibrate) navigator.vibrate(15);
             toggleDay(iso, 'class');
             showToast(S.getState(dayStates, iso) === 'class'
-              ? `Class day set (${S.fmtShort(dt)}): week target dropped to ${rules.classWeekShifts}`
-              : `Cleared class day (${S.fmtShort(dt)})`);
+              ? `Class set (${S.fmtShort(dt)}): week target ${rules.classWeekShifts}`
+              : `Cleared class (${S.fmtShort(dt)})`);
           }, 400);
         });
 
@@ -237,7 +246,7 @@
             didHold = false;
             return;
           }
-          if (tapMode === 'shift' && (st === 'class' || st === 'booked')) {
+          if (tapMode === 'shift' && (st === 'class' || st === 'booked' || st === 'pto')) {
             toggleDay(iso, st);
           } else {
             toggleDay(iso, tapMode);
@@ -250,40 +259,47 @@
           toggleDay(iso, 'class');
         });
 
-        row.appendChild(cell);
+        daysRow.appendChild(cell);
       }
 
       const wk = stats.weekSummary[w];
       const tally = document.createElement('div');
-      tally.className = `week-tally ${wk.shifts === wk.target ? 'is-ok' : wk.shifts > wk.target ? 'is-bad' : ''}`;
-      tally.innerHTML = `<span>${wk.shifts}/${wk.target}</span>${wk.hasClass ? '<small>Class</small>' : ''}`;
-      row.appendChild(tally);
+      tally.className = `week-tally ${wk.credited === wk.target ? 'is-ok' : wk.credited > wk.target ? 'is-bad' : ''}`;
+      tally.innerHTML = `<span class="wk-dot"></span><span>${wk.credited}/${wk.target}</span>`;
+      tally.title = wk.pto > 0
+        ? `${wk.shifts} worked + ${wk.pto} PTO / ${wk.target} target`
+        : `${wk.shifts} shifts / ${wk.target} target`;
 
-      gridRoot.appendChild(row);
+      wrap.appendChild(daysRow);
+      wrap.appendChild(tally);
+      gridRoot.appendChild(wrap);
     }
 
     // Summary block
     const streakBar = document.getElementById('streak-bar');
-    if (stats.periodStreaks.length === 0) {
-      streakBar.innerHTML = '<span>Tap any day to place a night shift, or run Auto-Optimize.</span>';
+    if (stats.periodStreaks.length === 0 && stats.totalPto === 0) {
+      streakBar.innerHTML = '<span>Tap any day to place a shift, or run Auto-Optimize.</span>';
     } else {
-      const blocksText = stats.periodStreaks.map(st => {
-        const a = S.addDays(base, st[0]);
-        const b = S.addDays(base, st[st.length - 1]);
-        const label = st.length === 1 ? S.fmtShort(a) : `${S.fmtShort(a)}-${S.fmtShort(b)}`;
-        return `${label} (${st.length})`;
-      }).join('  ·  ');
+      const blocksText = stats.periodStreaks.length > 0
+        ? stats.periodStreaks.map(st => {
+            const a = S.addDays(base, st[0]);
+            const b = S.addDays(base, st[st.length - 1]);
+            const label = st.length === 1 ? S.fmtShort(a) : `${S.fmtShort(a)}-${S.fmtShort(b)}`;
+            return `${label} (${st.length})`;
+          }).join(' · ')
+        : 'None';
 
       const issues = [];
-      if (stats.badStreaks.length > 0) issues.push('Has 1-night solo or 4+ streak');
-      if (stats.preClassViolations.length > 0) issues.push('Night shift before class');
-      if (!stats.weeksValid) issues.push(`Shifts ${stats.totalShifts}/${stats.totalTarget}`);
-      if (stats.wkndCount < rules.minWeekends) issues.push(`Need ${rules.minWeekends - stats.wkndCount} more weekend`);
-      if (stats.friCount < rules.minFridays) issues.push(`Need ${rules.minFridays - stats.friCount} Friday`);
+      if (stats.badStreaks.length > 0) issues.push('Has 1-day solo or 4+ streak');
+      if (stats.preClassViolations.length > 0) issues.push('Shift before class');
+      if (!stats.weeksValid) issues.push(`Credited ${stats.totalCredited}/${stats.totalTarget}`);
+      if (stats.wkndCount < rules.minWeekends) issues.push(`Need ${rules.minWeekends - stats.wkndCount} more wknd`);
+      if (stats.friCount < rules.minFridays) issues.push(`Need ${rules.minFridays - stats.friCount} Fri`);
 
       const statusCls = issues.length === 0 ? 'is-ok' : 'is-warn';
+      const ptoNote = stats.totalPto > 0 ? ` · ${stats.totalPto} PTO` : '';
       const statusText = issues.length === 0
-        ? `All rules met · ${stats.satCount} Sat / ${stats.sunCount} Sun · ${stats.freeFriSat}/4 Fri-Sats free`
+        ? `All rules met · ${stats.satCount} Sat / ${stats.sunCount} Sun${ptoNote} · ${stats.freeFriSat}/4 Fri-Sats free`
         : issues.join(' · ');
 
       streakBar.innerHTML = `<div><strong>Blocks:</strong> ${blocksText}</div><div class="summary-status ${statusCls}">${statusText}</div>`;
@@ -307,14 +323,14 @@
     for (let i = 0; i < 28; i++) {
       const iso = S.toISO(days[i]);
       const st = S.getState(dayStates, iso);
-      if (st !== 'class' && st !== 'booked') {
+      if (st !== 'class' && st !== 'booked' && st !== 'pto') {
         if (set.has(i)) dayStates[iso] = 'shift';
         else delete dayStates[iso];
       }
     }
     saveState();
     render();
-    showToast(`Fit ${optIndex + 1}/${optSolutions.length}: ${sol.thu} Thu, ${sol.sat} Sat / ${sol.sun} Sun`);
+    showToast(`Fit ${optIndex + 1}/${optSolutions.length}: ${sol.sat} Sat / ${sol.sun} Sun, ${sol.thu} Thu`);
   }
 
   function runOptimize() {
@@ -387,7 +403,7 @@
     optSolutions = [];
     saveState();
     render();
-    showToast('Cleared night shifts for this 4-week period');
+    showToast('Cleared shifts for this 4-week period');
   });
 
   document.getElementById('rules-toggle-btn').addEventListener('click', (e) => {

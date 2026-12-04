@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ShiftSync">
   <meta name="theme-color" content="#f8f7f4">
-  <title>ShiftSync | 4-Week Night Shift Planner</title>
+  <title>ShiftSync | 4-Week Shift Planner</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
   <link rel="manifest" href="manifest.json">
@@ -24,35 +24,41 @@
       --ink-muted: #6e6c67;
       --hairline: #e6e3dc;
 
-      --shift-bg: #1e293b;
+      /* Softer, cohesive dusty slate-blue for Shift */
+      --shift-bg: #4a6b8a;
+      --shift-hover: #3f5d79;
       --shift-ink: #ffffff;
 
+      /* Warm ochre for Class */
       --class-bg: #fef6e4;
       --class-border: #dfa338;
       --class-ink: #8a520f;
 
+      /* Calm sage for PTO */
+      --pto-bg: #eaf4ee;
+      --pto-border: #6ba887;
+      --pto-ink: #1e5a3f;
+
+      /* Quiet cream for Pre-class */
       --preclass-bg: #faf8f2;
 
-      --booked-bg: #fdf1f1;
-      --booked-border: #e59aa2;
-      --booked-ink: #992b38;
+      /* Muted rose for Busy / Unavailable */
+      --busy-bg: #fdf1f1;
+      --busy-border: #e59aa2;
+      --busy-ink: #992b38;
 
       --ok-dot: #10b981;
-      --ok-bg: #ecfdf5;
       --ok-ink: #065f46;
-
       --warn-dot: #d97706;
       --warn-ink: #92400e;
-
       --bad-dot: #dc2626;
-      --bad-bg: #fef2f2;
       --bad-ink: #991b1b;
 
       --radius-xl: 20px;
       --radius-md: 12px;
       --radius-sm: 10px;
 
-      /* 3-size body typography scale */
+      /* Strict 3-size body typography scale */
       --fs-title: 1.0625rem;
       --fs-body: 0.9375rem;
       --fs-sm: 0.8125rem;
@@ -78,7 +84,7 @@
     .app {
       max-width: 720px;
       margin: 0 auto;
-      padding: max(22px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
+      padding: max(20px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
     }
 
     /* Masthead */
@@ -86,15 +92,15 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 18px;
+      margin-bottom: 12px;
     }
 
     .wordmark {
       margin: 0;
       font-family: 'Instrument Serif', Georgia, serif;
-      font-size: 2.125rem;
+      font-size: 2rem;
       font-weight: 400;
       line-height: 1;
       letter-spacing: -0.02em;
@@ -116,8 +122,8 @@
       border: none;
       background: transparent;
       color: var(--ink-muted);
-      width: 32px;
-      height: 32px;
+      width: 30px;
+      height: 30px;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
@@ -133,7 +139,7 @@
       position: relative;
       display: inline-flex;
       align-items: center;
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 999px;
       font-size: var(--fs-sm);
       font-weight: 500;
@@ -153,59 +159,56 @@
       cursor: pointer;
     }
 
-    /* Quiet Metrics Strip */
-    .metrics-strip {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Compact Single-Row Metrics Strip (Weekends, Fridays, Streaks) */
+    .metrics-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       border-top: 1px solid var(--hairline);
       border-bottom: 1px solid var(--hairline);
-      padding: 12px 0;
-      margin-bottom: 18px;
-      gap: 8px;
-    }
-
-    .metric {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      padding-left: 4px;
+      padding: 8px 4px;
+      margin-bottom: 14px;
+      font-size: var(--fs-sm);
       font-variant-numeric: tabular-nums;
     }
 
-    .metric-label {
-      font-size: var(--fs-sm);
+    .metric-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .metric-inline .m-lbl {
       color: var(--ink-muted);
       font-weight: 500;
     }
 
-    .metric-val {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: var(--fs-title);
-      font-weight: 600;
+    .metric-inline .m-val {
       color: var(--ink);
+      font-weight: 600;
     }
 
     .status-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 999px;
       background: var(--hairline);
       flex-shrink: 0;
       transition: background 180ms;
     }
-    .metric.is-ok .status-dot { background: var(--ok-dot); }
-    .metric.is-warn .status-dot { background: var(--warn-dot); }
-    .metric.is-bad .status-dot { background: var(--bad-dot); }
-    .metric.is-bad .metric-val { color: var(--bad-ink); }
+    .metric-inline.is-ok .status-dot { background: var(--ok-dot); }
+    .metric-inline.is-warn .status-dot { background: var(--warn-dot); }
+    .metric-inline.is-bad .status-dot { background: var(--bad-dot); }
+    .metric-inline.is-bad .m-val { color: var(--bad-ink); }
 
     /* Main Calendar Sheet */
     .sheet {
       background: var(--surface);
       border: 1px solid var(--hairline);
       border-radius: var(--radius-xl);
-      padding: 18px;
+      padding: 16px;
       box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03), 0 12px 32px rgba(24, 24, 27, 0.04);
     }
 
@@ -215,7 +218,7 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .segmented {
@@ -233,7 +236,7 @@
       font-family: inherit;
       font-size: var(--fs-sm);
       font-weight: 500;
-      padding: 7px 13px;
+      padding: 6px 11px;
       border-radius: 9px;
       cursor: pointer;
       transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms;
@@ -248,22 +251,22 @@
     .primary-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .btn-primary {
       border: none;
-      background: var(--ink);
-      color: var(--surface);
+      background: var(--shift-bg);
+      color: var(--shift-ink);
       font-family: inherit;
       font-size: var(--fs-sm);
       font-weight: 600;
-      padding: 9px 16px;
+      padding: 8px 15px;
       border-radius: 999px;
       cursor: pointer;
-      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms;
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background 140ms;
     }
-    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:hover { background: var(--shift-hover); }
     .btn-primary:active { transform: scale(0.97); }
 
     .btn-ghost {
@@ -273,7 +276,7 @@
       font-family: inherit;
       font-size: var(--fs-sm);
       font-weight: 500;
-      padding: 8px 10px;
+      padding: 7px 10px;
       border-radius: 8px;
       cursor: pointer;
       transition: background 140ms, color 140ms;
@@ -281,13 +284,21 @@
     .btn-ghost:hover:not(:disabled) { background: var(--surface-subtle); color: var(--ink); }
     .btn-ghost:disabled { opacity: 0.35; cursor: default; }
 
-    /* Calendar Grid */
+    /* Calendar Grid: 7 clear days + slim separated tally margin */
+    .cal-layout-hdr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px;
+      gap: 10px;
+      margin-bottom: 6px;
+      align-items: end;
+    }
+
     .week-headers {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr)) 52px;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 6px;
-      margin-bottom: 8px;
-      text-align: center;
+      text-align: left;
+      padding-left: 6px;
       font-size: var(--fs-sm);
       font-weight: 500;
       color: var(--ink-muted);
@@ -297,15 +308,29 @@
       font-weight: 600;
     }
 
-    .week-row {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr)) 52px;
-      gap: 6px;
-      margin-bottom: 6px;
-      align-items: stretch;
+    .tally-hdr {
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--ink-muted);
     }
-    .week-row:last-child { margin-bottom: 0; }
 
+    .week-row-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px;
+      gap: 10px;
+      margin-bottom: 6px;
+      align-items: center;
+    }
+    .week-row-wrap:last-child { margin-bottom: 0; }
+
+    .week-days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    /* Editorial Calendar Tile: Date top-left, Status bottom-left */
     .day-cell {
       position: relative;
       overflow: hidden;
@@ -313,13 +338,13 @@
       background: var(--bg);
       color: var(--ink);
       border-radius: var(--radius-sm);
-      min-height: 64px;
-      padding: 8px 4px;
+      min-height: 66px;
+      padding: 7px 8px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
+      align-items: flex-start;
+      justify-content: space-between;
+      text-align: left;
       cursor: pointer;
       touch-action: manipulation;
       transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background 150ms, border-color 150ms;
@@ -345,7 +370,7 @@
       border-color: var(--shift-bg);
       color: var(--shift-ink);
     }
-    .day-cell.state-shift:hover { background: #26344a; }
+    .day-cell.state-shift:hover { background: var(--shift-hover); }
     .day-cell.state-shift.join-left { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
     .day-cell.state-shift.join-right { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
 
@@ -356,10 +381,17 @@
     }
     .day-cell.state-class:hover { background: #fdf0d2; }
 
+    .day-cell.state-pto {
+      background: var(--pto-bg);
+      border-color: var(--pto-border);
+      color: var(--pto-ink);
+    }
+    .day-cell.state-pto:hover { background: #dff0e6; }
+
     .day-cell.state-booked {
-      background: var(--booked-bg);
-      border-color: var(--booked-border);
-      color: var(--booked-ink);
+      background: var(--busy-bg);
+      border-color: var(--busy-border);
+      color: var(--busy-ink);
     }
     .day-cell.state-booked:hover { background: #fbe4e6; }
 
@@ -382,60 +414,75 @@
       transition: width 400ms linear;
     }
 
+    .day-top {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      line-height: 1;
+    }
+
     .day-num {
       font-size: var(--fs-body);
       font-weight: 600;
       font-variant-numeric: tabular-nums;
-      line-height: 1.1;
     }
-    .day-num.is-month-start {
-      font-size: var(--fs-sm);
-      font-weight: 700;
+
+    .day-month {
+      font-size: 0.7rem;
+      font-weight: 600;
+      opacity: 0.68;
+      letter-spacing: 0.01em;
     }
 
     .day-tag {
-      font-size: var(--fs-sm);
+      font-size: 0.75rem;
       font-weight: 500;
       line-height: 1;
-      opacity: 0.85;
+      opacity: 0.9;
     }
     .day-cell.state-off .day-tag {
       color: var(--ink-muted);
-      font-size: 0.75rem;
+      font-size: 0.7rem;
     }
     .day-cell.state-off .day-tag:empty { display: none; }
 
+    /* Slender margin week tally (distinct from calendar days) */
     .week-tally {
+      border-left: 1px solid var(--hairline);
+      padding-left: 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      border-radius: var(--radius-sm);
-      font-size: var(--fs-sm);
+      font-size: 0.75rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: var(--ink-muted);
-      line-height: 1.2;
-      transition: background 150ms, color 150ms;
+      line-height: 1.25;
+      min-height: 36px;
     }
-    .week-tally small {
-      font-size: 0.7rem;
-      font-weight: 500;
-      opacity: 0.8;
+    .week-tally .wk-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--hairline);
+      margin-bottom: 3px;
     }
-    .week-tally.is-ok { background: var(--ok-bg); color: var(--ok-ink); }
-    .week-tally.is-bad { background: var(--bad-bg); color: var(--bad-ink); }
+    .week-tally.is-ok { color: var(--ok-ink); }
+    .week-tally.is-ok .wk-dot { background: var(--ok-dot); }
+    .week-tally.is-bad { color: var(--bad-ink); }
+    .week-tally.is-bad .wk-dot { background: var(--bad-dot); }
 
-    /* Boundary Carryover Bar inside Sheet */
+    /* Boundary Carryover Bar */
     .boundary-bar {
-      margin-top: 16px;
-      padding-top: 14px;
+      margin-top: 14px;
+      padding-top: 12px;
       border-top: 1px solid var(--hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       font-size: var(--fs-sm);
       color: var(--ink-muted);
     }
@@ -453,7 +500,7 @@
       font-family: inherit;
       font-size: var(--fs-sm);
       font-weight: 500;
-      padding: 5px 11px;
+      padding: 4px 10px;
       border-radius: 999px;
       cursor: pointer;
       font-variant-numeric: tabular-nums;
@@ -466,9 +513,9 @@
       color: var(--shift-ink);
     }
 
-    /* Streak Summary & Utility Links */
+    /* Summary & Utilities */
     .summary-block {
-      margin-top: 16px;
+      margin-top: 14px;
       padding: 0 4px;
       display: flex;
       flex-direction: column;
@@ -482,14 +529,14 @@
     .summary-status.is-warn { color: var(--warn-ink); }
 
     .utility-bar {
-      margin-top: 16px;
-      padding-top: 14px;
+      margin-top: 14px;
+      padding-top: 12px;
       border-top: 1px solid var(--hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .utility-links {
@@ -506,7 +553,7 @@
       font-family: inherit;
       font-size: var(--fs-sm);
       font-weight: 500;
-      padding: 6px 10px;
+      padding: 6px 9px;
       border-radius: 8px;
       cursor: pointer;
       transition: background 140ms, color 140ms;
@@ -555,7 +602,7 @@
     }
 
     .hint-line {
-      margin: 16px 0 0;
+      margin: 14px 0 0;
       font-size: var(--fs-sm);
       color: var(--ink-muted);
       text-align: center;
@@ -586,13 +633,19 @@
     }
 
     @media (max-width: 560px) {
-      .app { padding-left: 12px; padding-right: 12px; }
-      .sheet { padding: 14px 10px; border-radius: 16px; }
-      .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
-      .week-headers, .week-row { grid-template-columns: repeat(7, minmax(0, 1fr)) 40px; gap: 4px; }
-      .day-cell { min-height: 56px; padding: 6px 2px; }
-      .day-tag { font-size: 0.7rem; }
-      .wordmark { font-size: 1.875rem; }
+      .app { padding-left: 10px; padding-right: 10px; }
+      .sheet { padding: 12px 9px; border-radius: 16px; }
+      .metrics-bar { gap: 8px; font-size: 0.75rem; padding: 7px 2px; }
+      .cal-layout-hdr, .week-row-wrap { grid-template-columns: minmax(0, 1fr) 28px; gap: 6px; }
+      .week-headers, .week-days { gap: 4px; }
+      .week-headers { padding-left: 4px; font-size: 0.75rem; }
+      .day-cell { min-height: 56px; padding: 5px 5px; }
+      .day-num { font-size: var(--fs-sm); }
+      .day-month { font-size: 0.625rem; }
+      .day-tag { font-size: 0.65rem; }
+      .week-tally { padding-left: 5px; font-size: 0.7rem; }
+      .seg-btn { padding: 6px 9px; font-size: 0.75rem; }
+      .wordmark { font-size: 1.75rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -614,22 +667,21 @@
       </div>
     </header>
 
-    <section class="metrics-strip" aria-label="Schedule requirements">
-      <div class="metric" id="m-wknd">
-        <span class="metric-label">Weekends</span>
-        <span class="metric-val"><span class="status-dot"></span><span class="val-text">0 / 4</span></span>
+    <section class="metrics-bar" aria-label="Schedule requirements">
+      <div class="metric-inline" id="m-wknd">
+        <span class="status-dot"></span>
+        <span class="m-lbl">Wknd</span>
+        <span class="m-val">0/4</span>
       </div>
-      <div class="metric" id="m-fri">
-        <span class="metric-label">Fridays</span>
-        <span class="metric-val"><span class="status-dot"></span><span class="val-text">0 / 1</span></span>
+      <div class="metric-inline" id="m-fri">
+        <span class="status-dot"></span>
+        <span class="m-lbl">Fri</span>
+        <span class="m-val">0/1</span>
       </div>
-      <div class="metric" id="m-thu">
-        <span class="metric-label">Thursdays</span>
-        <span class="metric-val"><span class="status-dot"></span><span class="val-text">0</span></span>
-      </div>
-      <div class="metric" id="m-streaks">
-        <span class="metric-label">Streaks</span>
-        <span class="metric-val"><span class="status-dot"></span><span class="val-text">None</span></span>
+      <div class="metric-inline" id="m-streaks">
+        <span class="status-dot"></span>
+        <span class="m-lbl">Streaks</span>
+        <span class="m-val">None</span>
       </div>
     </section>
 
@@ -638,7 +690,8 @@
         <div class="segmented" role="group" aria-label="Tap mode">
           <button type="button" class="seg-btn is-active" data-mode="shift">Shift</button>
           <button type="button" class="seg-btn" data-mode="class">Class</button>
-          <button type="button" class="seg-btn" data-mode="booked">Booked</button>
+          <button type="button" class="seg-btn" data-mode="pto">PTO</button>
+          <button type="button" class="seg-btn" data-mode="booked">Busy</button>
         </div>
         <div class="primary-actions">
           <button type="button" class="btn-ghost" id="undo-btn" disabled>Undo</button>
@@ -646,21 +699,23 @@
         </div>
       </div>
 
-      <div class="week-headers">
-        <div class="is-wknd-hdr">Sun</div>
-        <div>Mon</div>
-        <div>Tue</div>
-        <div>Wed</div>
-        <div>Thu</div>
-        <div>Fri</div>
-        <div class="is-wknd-hdr">Sat</div>
-        <div>Wk</div>
+      <div class="cal-layout-hdr">
+        <div class="week-headers">
+          <div class="is-wknd-hdr">Sun</div>
+          <div>Mon</div>
+          <div>Tue</div>
+          <div>Wed</div>
+          <div>Thu</div>
+          <div>Fri</div>
+          <div class="is-wknd-hdr">Sat</div>
+        </div>
+        <div class="tally-hdr">Wk</div>
       </div>
 
       <div id="grid-root"></div>
 
       <div class="boundary-bar">
-        <span>Boundary nights</span>
+        <span>Boundary shifts</span>
         <div class="carryover-pills" id="carryover-pills"></div>
       </div>
     </section>
@@ -690,13 +745,13 @@
           <input type="number" id="rule-fris" min="0" max="4" value="1">
         </label>
         <label class="rule-item">
-          <span>Protect pre-class night</span>
+          <span>Protect pre-class day</span>
           <input type="checkbox" id="rule-preclass" checked>
         </label>
       </div>
     </div>
 
-    <p class="hint-line">Tap any day for Night Shift. Hold (or right-click) any day for Class Day.</p>
+    <p class="hint-line">Tap any day for Shift. Hold (or right-click) any day for Class.</p>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
