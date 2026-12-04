@@ -83,15 +83,11 @@
     const days = S.getPeriodDays(startDateStr);
     const stats = S.analyzePeriod(startDateStr, dayStates, rules);
 
-    // Carryover (-2, -1) and Lookahead (28)
+    // Boundary carryover (-2, -1) and lookahead (28)
     const carryRoot = document.getElementById('carryover-pills');
     carryRoot.innerHTML = '';
-    [
-      { off: -2, prefix: 'Prev' },
-      { off: -1, prefix: 'Prev' },
-      { off: 28, prefix: 'Next' }
-    ].forEach(item => {
-      const dt = S.addDays(base, item.off);
+    [-2, -1, 28].forEach(off => {
+      const dt = S.addDays(base, off);
       const iso = S.toISO(dt);
       const isOn = S.getState(dayStates, iso) === 'shift';
       const btn = document.createElement('button');
@@ -110,11 +106,11 @@
       carryRoot.appendChild(btn);
     });
 
-    // Scoreboard
+    // Quiet Metrics Strip
     const setMetric = (id, text, cls) => {
       const el = document.getElementById(id);
       el.className = `metric ${cls || ''}`;
-      el.querySelector('.metric-val').textContent = text;
+      el.querySelector('.val-text').textContent = text;
     };
 
     setMetric(
@@ -168,7 +164,6 @@
         if (d === 0 || d === 6) classes += ' is-wknd-col';
         cell.className = classes;
 
-        // Connected streak visual corners (within same row)
         if (st === 'shift') {
           const prevSameRow = d > 0 && S.getState(dayStates, S.toISO(days[idx - 1])) === 'shift';
           const nextSameRow = d < 6 && S.getState(dayStates, S.toISO(days[idx + 1])) === 'shift';
@@ -176,17 +171,18 @@
           if (nextSameRow) cell.classList.add('join-right');
         }
 
+        const isMonthStart = dt.getDate() === 1 || idx === 0;
         const num = document.createElement('span');
-        num.className = 'day-num';
-        num.textContent = dt.getDate() === 1 || idx === 0 ? S.fmtShort(dt) : String(dt.getDate());
+        num.className = `day-num${isMonthStart ? ' is-month-start' : ''}`;
+        num.textContent = isMonthStart ? S.fmtShort(dt) : String(dt.getDate());
 
         const tag = document.createElement('span');
         tag.className = 'day-tag';
-        if (st === 'shift') tag.textContent = isPreClass ? 'Pre-Cls!' : 'Night';
+        if (st === 'shift') tag.textContent = isPreClass ? 'Pre-cls!' : 'Night';
         else if (st === 'class') tag.textContent = 'Class';
         else if (st === 'booked') tag.textContent = 'Booked';
-        else if (isPreClass) tag.textContent = 'Pre-Cls';
-        else tag.textContent = 'Off';
+        else if (isPreClass) tag.textContent = 'Pre-cls';
+        else tag.textContent = '';
 
         const holdBar = document.createElement('span');
         holdBar.className = 'hold-progress';
@@ -195,7 +191,6 @@
         cell.appendChild(tag);
         cell.appendChild(holdBar);
 
-        // Tap vs Hold (400ms) with scroll-move cancellation for iOS Safari
         let holdTimer = null;
         let didHold = false;
         let startX = 0;
@@ -267,40 +262,38 @@
       gridRoot.appendChild(row);
     }
 
-    // Status / streak bar
+    // Summary block
     const streakBar = document.getElementById('streak-bar');
     if (stats.periodStreaks.length === 0) {
-      streakBar.className = 'streak-bar';
-      streakBar.textContent = 'Tap days to toggle Night Shift, hold any day for Class Day, or tap Auto-Optimize.';
+      streakBar.innerHTML = '<span>Tap any day to place a night shift, or run Auto-Optimize.</span>';
     } else {
       const blocksText = stats.periodStreaks.map(st => {
         const a = S.addDays(base, st[0]);
         const b = S.addDays(base, st[st.length - 1]);
-        const label = st.length === 1 ? S.fmtShort(a) : `${S.fmtShort(a)} - ${S.fmtShort(b)}`;
+        const label = st.length === 1 ? S.fmtShort(a) : `${S.fmtShort(a)}-${S.fmtShort(b)}`;
         return `${label} (${st.length})`;
-      }).join(' · ');
+      }).join('  ·  ');
 
       const issues = [];
-      if (stats.badStreaks.length > 0) issues.push('Has isolated 1-night or 4+ streak');
-      if (stats.preClassViolations.length > 0) issues.push('Night shift before class day');
+      if (stats.badStreaks.length > 0) issues.push('Has 1-night solo or 4+ streak');
+      if (stats.preClassViolations.length > 0) issues.push('Night shift before class');
       if (!stats.weeksValid) issues.push(`Shifts ${stats.totalShifts}/${stats.totalTarget}`);
-      if (stats.wkndCount < rules.minWeekends) issues.push(`Need ${rules.minWeekends - stats.wkndCount} more wknd`);
-      if (stats.friCount < rules.minFridays) issues.push(`Need ${rules.minFridays - stats.friCount} Fri`);
+      if (stats.wkndCount < rules.minWeekends) issues.push(`Need ${rules.minWeekends - stats.wkndCount} more weekend`);
+      if (stats.friCount < rules.minFridays) issues.push(`Need ${rules.minFridays - stats.friCount} Friday`);
 
-      streakBar.className = `streak-bar ${issues.length === 0 ? 'is-ok' : 'is-warn'}`;
-      const rightText = issues.length === 0
+      const statusCls = issues.length === 0 ? 'is-ok' : 'is-warn';
+      const statusText = issues.length === 0
         ? `All rules met · ${stats.satCount} Sat / ${stats.sunCount} Sun · ${stats.freeFriSat}/4 Fri-Sats free`
         : issues.join(' · ');
-      streakBar.innerHTML = `<div><strong>Blocks:</strong> ${blocksText}</div><div class="streak-status">${rightText}</div>`;
+
+      streakBar.innerHTML = `<div><strong>Blocks:</strong> ${blocksText}</div><div class="summary-status ${statusCls}">${statusText}</div>`;
     }
 
-    // Auto-Optimize button label
     const optBtn = document.getElementById('opt-btn');
     optBtn.textContent = optSolutions.length > 1
       ? `Next Fit (${optIndex + 1}/${optSolutions.length})`
       : 'Auto-Optimize';
 
-    // Sync rules inputs
     document.getElementById('rule-wknds').value = rules.minWeekends;
     document.getElementById('rule-fris').value = rules.minFridays;
     document.getElementById('rule-preclass').checked = rules.protectPreClass;
@@ -340,7 +333,6 @@
     applyOptimized(optSolutions[0]);
   }
 
-  // Event wiring
   document.querySelectorAll('.seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('is-active'));
@@ -398,11 +390,17 @@
     showToast('Cleared night shifts for this 4-week period');
   });
 
+  document.getElementById('rules-toggle-btn').addEventListener('click', (e) => {
+    const panel = document.getElementById('rules-panel');
+    const open = panel.classList.toggle('is-open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+  });
+
   document.getElementById('copy-btn').addEventListener('click', async () => {
     const text = S.buildCopySummary(startDateStr, dayStates, rules);
     try {
       await navigator.clipboard.writeText(text);
-      showToast('Copied schedule summary to clipboard');
+      showToast('Copied schedule summary');
     } catch (e) {
       showToast('Copy blocked by browser');
     }
@@ -416,7 +414,7 @@
       await navigator.clipboard.writeText(url);
       showToast('Copied shareable schedule link');
     } catch (e) {
-      showToast('URL updated in address bar');
+      showToast('Link updated in address bar');
     }
   });
 
@@ -431,7 +429,7 @@
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('Downloaded Apple/Google Calendar (.ics) file');
+    showToast('Downloaded calendar (.ics) file');
   });
 
   document.getElementById('rule-wknds').addEventListener('change', (e) => {

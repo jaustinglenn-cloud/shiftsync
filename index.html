@@ -6,82 +6,69 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ShiftSync">
-  <meta name="theme-color" content="#f4f6f9">
+  <meta name="theme-color" content="#f8f7f4">
   <title>ShiftSync | 4-Week Night Shift Planner</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
   <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f8f7f4;
       --surface: #ffffff;
-      --surface-muted: #edf1f6;
-      --text: #0f172a;
-      --text-muted: #5b677a;
-      --border: #dfe5ee;
-      --shift-bg: #1d4ed8;
-      --shift-text: #ffffff;
-      --class-bg: #fef3c7;
-      --class-border: #d97706;
-      --class-text: #92400e;
-      --preclass-bg: #fffbeb;
-      --booked-bg: #ffe4e6;
-      --booked-border: #e11d48;
-      --booked-text: #9f1239;
-      --ok-bg: #d1fae5;
-      --ok-text: #065f46;
-      --warn-bg: #fef3c7;
-      --warn-text: #92400e;
-      --bad-bg: #fee2e2;
-      --bad-text: #991b1b;
-      --bad-ring: #dc2626;
-      --radius-lg: 18px;
+      --surface-subtle: #f2f0eb;
+      --surface-hover: #eae7e0;
+      --ink: #18181b;
+      --ink-muted: #6e6c67;
+      --hairline: #e6e3dc;
+
+      --shift-bg: #1e293b;
+      --shift-ink: #ffffff;
+
+      --class-bg: #fef6e4;
+      --class-border: #dfa338;
+      --class-ink: #8a520f;
+
+      --preclass-bg: #faf8f2;
+
+      --booked-bg: #fdf1f1;
+      --booked-border: #e59aa2;
+      --booked-ink: #992b38;
+
+      --ok-dot: #10b981;
+      --ok-bg: #ecfdf5;
+      --ok-ink: #065f46;
+
+      --warn-dot: #d97706;
+      --warn-ink: #92400e;
+
+      --bad-dot: #dc2626;
+      --bad-bg: #fef2f2;
+      --bad-ink: #991b1b;
+
+      --radius-xl: 20px;
       --radius-md: 12px;
       --radius-sm: 10px;
-      --fs-h1: 1.5rem;
+
+      /* 3-size body typography scale */
+      --fs-title: 1.0625rem;
       --fs-body: 0.9375rem;
       --fs-sm: 0.8125rem;
     }
 
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0b1120;
-        --surface: #131c31;
-        --surface-muted: #1d2842;
-        --text: #f1f5f9;
-        --text-muted: #94a3b8;
-        --border: #293652;
-        --shift-bg: #3b82f6;
-        --shift-text: #ffffff;
-        --class-bg: #451a03;
-        --class-border: #f59e0b;
-        --class-text: #fde68a;
-        --preclass-bg: #271b0d;
-        --booked-bg: #4c0519;
-        --booked-border: #fb7185;
-        --booked-text: #fecdd3;
-        --ok-bg: #064e3b;
-        --ok-text: #a7f3d0;
-        --warn-bg: #451a03;
-        --warn-text: #fde68a;
-        --bad-bg: #450a0a;
-        --bad-text: #fecaca;
-        --bad-ring: #f87171;
-      }
-    }
-
     *, *::before, *::after { box-sizing: border-box; }
+
     html, body {
       margin: 0;
       padding: 0;
       background: var(--bg);
-      color: var(--text);
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: var(--fs-body);
       line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
       -webkit-user-select: none;
@@ -89,117 +76,152 @@
     }
 
     .app {
-      max-width: 740px;
+      max-width: 720px;
       margin: 0 auto;
-      padding: max(16px, env(safe-area-inset-top)) 14px max(36px, env(safe-area-inset-bottom));
+      padding: max(22px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
     }
 
-    .topbar {
+    /* Masthead */
+    .masthead {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
 
-    .brand h1 {
+    .wordmark {
       margin: 0;
-      font-size: var(--fs-h1);
-      font-weight: 700;
-      letter-spacing: -0.025em;
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 2.125rem;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
     }
 
-    .period-range {
-      font-size: var(--fs-sm);
-      color: var(--text-muted);
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .period-nav {
-      display: flex;
+    .period-picker {
+      display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 4px;
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      padding: 3px;
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
     }
 
-    .nav-btn {
+    .step-btn {
       border: none;
       background: transparent;
-      color: var(--text);
+      color: var(--ink-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-family: inherit;
-      font-size: var(--fs-sm);
-      font-weight: 600;
-      padding: 7px 10px;
-      border-radius: 8px;
+      font-size: var(--fs-title);
       cursor: pointer;
-      transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms;
     }
-    .nav-btn:hover { background: var(--surface-muted); }
+    .step-btn:hover { background: var(--surface-subtle); color: var(--ink); }
 
-    .date-input {
-      border: none;
-      background: var(--surface-muted);
-      color: var(--text);
-      font-family: inherit;
+    .date-trigger {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 999px;
       font-size: var(--fs-sm);
-      font-weight: 600;
-      padding: 6px 8px;
-      border-radius: 8px;
+      font-weight: 500;
+      color: var(--ink);
       font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background 150ms;
+    }
+    .date-trigger:hover { background: var(--surface-subtle); }
+
+    .date-input-overlay {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
     }
 
-    .scoreboard {
+    /* Quiet Metrics Strip */
+    .metrics-strip {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      padding: 12px 0;
+      margin-bottom: 18px;
       gap: 8px;
-      margin-bottom: 12px;
     }
 
     .metric {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 4px;
       font-variant-numeric: tabular-nums;
-      transition: background 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .metric-label {
       font-size: var(--fs-sm);
-      color: var(--text-muted);
-      margin-bottom: 2px;
+      color: var(--ink-muted);
+      font-weight: 500;
     }
 
     .metric-val {
-      font-size: 1.0625rem;
-      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: var(--fs-title);
+      font-weight: 600;
+      color: var(--ink);
     }
 
-    .metric.is-ok { background: var(--ok-bg); border-color: transparent; color: var(--ok-text); }
-    .metric.is-ok .metric-label { color: var(--ok-text); opacity: 0.85; }
-    .metric.is-warn { background: var(--warn-bg); border-color: transparent; color: var(--warn-text); }
-    .metric.is-warn .metric-label { color: var(--warn-text); opacity: 0.85; }
-    .metric.is-bad { background: var(--bad-bg); border-color: transparent; color: var(--bad-text); }
-    .metric.is-bad .metric-label { color: var(--bad-text); opacity: 0.85; }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--hairline);
+      flex-shrink: 0;
+      transition: background 180ms;
+    }
+    .metric.is-ok .status-dot { background: var(--ok-dot); }
+    .metric.is-warn .status-dot { background: var(--warn-dot); }
+    .metric.is-bad .status-dot { background: var(--bad-dot); }
+    .metric.is-bad .metric-val { color: var(--bad-ink); }
 
-    .toolbar {
+    /* Main Calendar Sheet */
+    .sheet {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-xl);
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03), 0 12px 32px rgba(24, 24, 27, 0.04);
+    }
+
+    .sheet-controls {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 16px;
     }
 
     .segmented {
       display: inline-flex;
-      background: var(--surface-muted);
-      padding: 4px;
+      background: var(--surface-subtle);
+      padding: 3px;
       border-radius: var(--radius-md);
       gap: 2px;
     }
@@ -207,117 +229,79 @@
     .seg-btn {
       border: none;
       background: transparent;
-      color: var(--text-muted);
+      color: var(--ink-muted);
       font-family: inherit;
       font-size: var(--fs-sm);
-      font-weight: 600;
-      padding: 7px 12px;
+      font-weight: 500;
+      padding: 7px 13px;
       border-radius: 9px;
       cursor: pointer;
-      transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms;
     }
     .seg-btn.is-active {
       background: var(--surface);
-      color: var(--text);
-      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06);
     }
 
-    .actions {
+    .primary-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .primary-btn {
-      border: none;
-      background: var(--shift-bg);
-      color: var(--shift-text);
-      font-family: inherit;
-      font-size: var(--fs-sm);
-      font-weight: 600;
-      padding: 9px 14px;
-      border-radius: var(--radius-md);
-      cursor: pointer;
-      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .primary-btn:active { transform: scale(0.97); }
-
-    .secondary-btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-family: inherit;
-      font-size: var(--fs-sm);
-      font-weight: 600;
-      padding: 8px 11px;
-      border-radius: var(--radius-md);
-      cursor: pointer;
-      transition: background 140ms;
-    }
-    .secondary-btn:hover:not(:disabled) { background: var(--surface-muted); }
-    .secondary-btn:disabled { opacity: 0.45; cursor: default; }
-
-    .calendar-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 14px;
-    }
-
-    .carryover-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
       gap: 8px;
-      padding-bottom: 12px;
-      margin-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-      font-size: var(--fs-sm);
-      color: var(--text-muted);
     }
 
-    .carryover-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .carry-btn {
-      border: 1px solid var(--border);
-      background: var(--surface-muted);
-      color: var(--text);
+    .btn-primary {
+      border: none;
+      background: var(--ink);
+      color: var(--surface);
       font-family: inherit;
       font-size: var(--fs-sm);
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 9px 16px;
       border-radius: 999px;
       cursor: pointer;
-      transition: background 150ms, color 150ms, border-color 150ms;
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms;
     }
-    .carry-btn.is-on {
-      background: var(--shift-bg);
-      border-color: var(--shift-bg);
-      color: var(--shift-text);
-    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:active { transform: scale(0.97); }
 
+    .btn-ghost {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 140ms, color 140ms;
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-subtle); color: var(--ink); }
+    .btn-ghost:disabled { opacity: 0.35; cursor: default; }
+
+    /* Calendar Grid */
     .week-headers {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr)) 54px;
+      grid-template-columns: repeat(7, minmax(0, 1fr)) 52px;
       gap: 6px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       text-align: center;
       font-size: var(--fs-sm);
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+    .week-headers .is-wknd-hdr {
+      color: var(--ink);
       font-weight: 600;
-      color: var(--text-muted);
     }
 
     .week-row {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr)) 54px;
+      grid-template-columns: repeat(7, minmax(0, 1fr)) 52px;
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       align-items: stretch;
     }
     .week-row:last-child { margin-bottom: 0; }
@@ -325,48 +309,62 @@
     .day-cell {
       position: relative;
       overflow: hidden;
-      border: 1px solid var(--border);
-      background: var(--surface-muted);
-      color: var(--text);
+      border: 1px solid transparent;
+      background: var(--bg);
+      color: var(--ink);
       border-radius: var(--radius-sm);
       min-height: 64px;
-      padding: 7px 4px;
+      padding: 8px 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
+      gap: 3px;
       cursor: pointer;
       touch-action: manipulation;
       transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background 150ms, border-color 150ms;
     }
+    .day-cell:hover { background: var(--surface-subtle); }
     .day-cell:active { transform: scale(0.96); }
+
+    .day-cell.is-wknd-col {
+      background: var(--surface-subtle);
+    }
+    .day-cell.is-wknd-col:hover {
+      background: var(--surface-hover);
+    }
 
     .day-cell.is-preclass {
       background: var(--preclass-bg);
+      border-color: var(--hairline);
       border-style: dashed;
     }
 
     .day-cell.state-shift {
       background: var(--shift-bg);
       border-color: var(--shift-bg);
-      color: var(--shift-text);
+      color: var(--shift-ink);
     }
+    .day-cell.state-shift:hover { background: #26344a; }
     .day-cell.state-shift.join-left { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
     .day-cell.state-shift.join-right { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
 
     .day-cell.state-class {
       background: var(--class-bg);
       border-color: var(--class-border);
-      color: var(--class-text);
+      color: var(--class-ink);
     }
+    .day-cell.state-class:hover { background: #fdf0d2; }
+
     .day-cell.state-booked {
       background: var(--booked-bg);
       border-color: var(--booked-border);
-      color: var(--booked-text);
+      color: var(--booked-ink);
     }
+    .day-cell.state-booked:hover { background: #fbe4e6; }
 
     .day-cell.is-streak-bad {
-      box-shadow: inset 0 0 0 2px var(--bad-ring);
+      box-shadow: inset 0 0 0 2px var(--bad-dot);
     }
 
     .hold-progress {
@@ -385,17 +383,27 @@
     }
 
     .day-num {
-      font-size: var(--fs-sm);
-      font-weight: 700;
+      font-size: var(--fs-body);
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
       line-height: 1.1;
     }
+    .day-num.is-month-start {
+      font-size: var(--fs-sm);
+      font-weight: 700;
+    }
 
     .day-tag {
-      font-size: 0.75rem;
-      font-weight: 600;
-      opacity: 0.92;
+      font-size: var(--fs-sm);
+      font-weight: 500;
+      line-height: 1;
+      opacity: 0.85;
     }
+    .day-cell.state-off .day-tag {
+      color: var(--ink-muted);
+      font-size: 0.75rem;
+    }
+    .day-cell.state-off .day-tag:empty { display: none; }
 
     .week-tally {
       display: flex;
@@ -403,38 +411,80 @@
       align-items: center;
       justify-content: center;
       border-radius: var(--radius-sm);
-      background: var(--surface-muted);
       font-size: var(--fs-sm);
-      font-weight: 700;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
-      color: var(--text-muted);
-      line-height: 1.15;
+      color: var(--ink-muted);
+      line-height: 1.2;
+      transition: background 150ms, color 150ms;
     }
     .week-tally small {
-      font-size: 0.6875rem;
-      font-weight: 600;
-      opacity: 0.85;
+      font-size: 0.7rem;
+      font-weight: 500;
+      opacity: 0.8;
     }
-    .week-tally.is-ok { background: var(--ok-bg); color: var(--ok-text); }
-    .week-tally.is-bad { background: var(--bad-bg); color: var(--bad-text); }
+    .week-tally.is-ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .week-tally.is-bad { background: var(--bad-bg); color: var(--bad-ink); }
 
-    .streak-bar {
-      margin-top: 12px;
-      padding: 12px 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
+    /* Boundary Carryover Bar inside Sheet */
+    .boundary-bar {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
       font-size: var(--fs-sm);
+      color: var(--ink-muted);
+    }
+
+    .carryover-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .carry-btn {
+      border: 1px solid var(--hairline);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: background 150ms, color 150ms, border-color 150ms;
+    }
+    .carry-btn:hover { background: var(--surface-subtle); }
+    .carry-btn.is-on {
+      background: var(--shift-bg);
+      border-color: var(--shift-bg);
+      color: var(--shift-ink);
+    }
+
+    /* Streak Summary & Utility Links */
+    .summary-block {
+      margin-top: 16px;
+      padding: 0 4px;
       display: flex;
       flex-direction: column;
       gap: 4px;
+      font-size: var(--fs-sm);
+      color: var(--ink-muted);
     }
-    .streak-bar.is-ok { background: var(--ok-bg); border-color: transparent; color: var(--ok-text); }
-    .streak-bar.is-warn { background: var(--warn-bg); border-color: transparent; color: var(--warn-text); }
-    .streak-status { font-weight: 600; }
+    .summary-block strong { color: var(--ink); font-weight: 600; }
+    .summary-status { font-weight: 500; color: var(--ink); }
+    .summary-status.is-ok { color: var(--ok-ink); }
+    .summary-status.is-warn { color: var(--warn-ink); }
 
-    .footer-bar {
-      margin-top: 12px;
+    .utility-bar {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -442,69 +492,85 @@
       gap: 8px;
     }
 
-    .export-group {
+    .utility-links {
       display: flex;
-      gap: 6px;
+      align-items: center;
       flex-wrap: wrap;
+      gap: 4px;
     }
 
-    .rules-drawer {
+    .util-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: var(--fs-sm);
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 140ms, color 140ms;
+    }
+    .util-btn:hover { background: var(--surface-subtle); color: var(--ink); }
+
+    .rules-panel {
       margin-top: 12px;
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid var(--hairline);
       border-radius: var(--radius-md);
-      padding: 10px 14px;
+      padding: 14px;
       font-size: var(--fs-sm);
+      display: none;
     }
-    .rules-drawer summary {
-      cursor: pointer;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
+    .rules-panel.is-open { display: block; }
+
     .rules-grid {
-      margin-top: 12px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 10px;
     }
+
     .rule-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: var(--surface-muted);
       padding: 8px 10px;
+      background: var(--bg);
       border-radius: 8px;
+      color: var(--ink);
     }
+
     .rule-item input[type="number"] {
-      width: 54px;
-      border: 1px solid var(--border);
+      width: 50px;
+      border: 1px solid var(--hairline);
       background: var(--surface);
-      color: var(--text);
+      color: var(--ink);
       border-radius: 6px;
       padding: 4px 6px;
       font-family: inherit;
+      font-size: var(--fs-sm);
       font-weight: 600;
       text-align: center;
     }
 
     .hint-line {
-      margin-top: 12px;
+      margin: 16px 0 0;
       font-size: var(--fs-sm);
-      color: var(--text-muted);
+      color: var(--ink-muted);
       text-align: center;
     }
 
     .toast {
       position: fixed;
       left: 50%;
-      bottom: max(20px, env(safe-area-inset-bottom));
-      transform: translate(-50%, 16px);
-      background: var(--text);
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 14px);
+      background: var(--ink);
       color: var(--surface);
       font-size: var(--fs-sm);
-      font-weight: 600;
-      padding: 10px 16px;
+      font-weight: 500;
+      padding: 10px 18px;
       border-radius: 999px;
       opacity: 0;
       pointer-events: none;
@@ -512,6 +578,7 @@
       z-index: 50;
       max-width: calc(100vw - 32px);
       text-align: center;
+      box-shadow: 0 8px 24px rgba(24, 24, 27, 0.18);
     }
     .toast.is-visible {
       opacity: 1;
@@ -519,10 +586,13 @@
     }
 
     @media (max-width: 560px) {
-      .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .week-headers, .week-row { grid-template-columns: repeat(7, minmax(0, 1fr)) 42px; gap: 4px; }
-      .day-cell { min-height: 58px; padding: 6px 2px; }
-      .day-tag { font-size: 0.6875rem; }
+      .app { padding-left: 12px; padding-right: 12px; }
+      .sheet { padding: 14px 10px; border-radius: 16px; }
+      .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+      .week-headers, .week-row { grid-template-columns: repeat(7, minmax(0, 1fr)) 40px; gap: 4px; }
+      .day-cell { min-height: 56px; padding: 6px 2px; }
+      .day-tag { font-size: 0.7rem; }
+      .wordmark { font-size: 1.875rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -532,73 +602,84 @@
 </head>
 <body>
   <main class="app">
-    <header class="topbar">
-      <div class="brand">
-        <h1>ShiftSync</h1>
-        <div class="period-range" id="period-range"></div>
-      </div>
-      <div class="period-nav">
-        <button type="button" class="nav-btn" id="prev-btn" aria-label="Previous 4 weeks">Prev</button>
-        <input type="date" class="date-input" id="start-date" aria-label="4-week start date">
-        <button type="button" class="nav-btn" id="next-btn" aria-label="Next 4 weeks">Next</button>
+    <header class="masthead">
+      <h1 class="wordmark">ShiftSync</h1>
+      <div class="period-picker">
+        <button type="button" class="step-btn" id="prev-btn" aria-label="Previous 4 weeks">&lsaquo;</button>
+        <label class="date-trigger" for="start-date">
+          <span id="period-range">Jan 24 - Feb 20, 2027</span>
+          <input type="date" class="date-input-overlay" id="start-date" aria-label="Choose 4-week start date">
+        </label>
+        <button type="button" class="step-btn" id="next-btn" aria-label="Next 4 weeks">&rsaquo;</button>
       </div>
     </header>
 
-    <section class="scoreboard" aria-label="Schedule requirements">
+    <section class="metrics-strip" aria-label="Schedule requirements">
       <div class="metric" id="m-wknd">
-        <div class="metric-label">Weekends</div>
-        <div class="metric-val">0 / 4</div>
+        <span class="metric-label">Weekends</span>
+        <span class="metric-val"><span class="status-dot"></span><span class="val-text">0 / 4</span></span>
       </div>
       <div class="metric" id="m-fri">
-        <div class="metric-label">Fridays</div>
-        <div class="metric-val">0 / 1</div>
+        <span class="metric-label">Fridays</span>
+        <span class="metric-val"><span class="status-dot"></span><span class="val-text">0 / 1</span></span>
       </div>
       <div class="metric" id="m-thu">
-        <div class="metric-label">Thursdays</div>
-        <div class="metric-val">0</div>
+        <span class="metric-label">Thursdays</span>
+        <span class="metric-val"><span class="status-dot"></span><span class="val-text">0</span></span>
       </div>
       <div class="metric" id="m-streaks">
-        <div class="metric-label">Streaks</div>
-        <div class="metric-val">None</div>
+        <span class="metric-label">Streaks</span>
+        <span class="metric-val"><span class="status-dot"></span><span class="val-text">None</span></span>
       </div>
     </section>
 
-    <div class="toolbar">
-      <div class="segmented" role="group" aria-label="Tap mode">
-        <button type="button" class="seg-btn is-active" data-mode="shift">Shift</button>
-        <button type="button" class="seg-btn" data-mode="class">Class</button>
-        <button type="button" class="seg-btn" data-mode="booked">Booked</button>
+    <section class="sheet" aria-label="4-week schedule grid">
+      <div class="sheet-controls">
+        <div class="segmented" role="group" aria-label="Tap mode">
+          <button type="button" class="seg-btn is-active" data-mode="shift">Shift</button>
+          <button type="button" class="seg-btn" data-mode="class">Class</button>
+          <button type="button" class="seg-btn" data-mode="booked">Booked</button>
+        </div>
+        <div class="primary-actions">
+          <button type="button" class="btn-ghost" id="undo-btn" disabled>Undo</button>
+          <button type="button" class="btn-primary" id="opt-btn">Auto-Optimize</button>
+        </div>
       </div>
-      <div class="actions">
-        <button type="button" class="primary-btn" id="opt-btn">Auto-Optimize</button>
-        <button type="button" class="secondary-btn" id="undo-btn" disabled>Undo</button>
-        <button type="button" class="secondary-btn" id="clear-btn">Clear</button>
-      </div>
-    </div>
 
-    <section class="calendar-card" aria-label="4-week schedule grid">
-      <div class="carryover-bar">
-        <span>Boundary nights (streak continuity)</span>
+      <div class="week-headers">
+        <div class="is-wknd-hdr">Sun</div>
+        <div>Mon</div>
+        <div>Tue</div>
+        <div>Wed</div>
+        <div>Thu</div>
+        <div>Fri</div>
+        <div class="is-wknd-hdr">Sat</div>
+        <div>Wk</div>
+      </div>
+
+      <div id="grid-root"></div>
+
+      <div class="boundary-bar">
+        <span>Boundary nights</span>
         <div class="carryover-pills" id="carryover-pills"></div>
       </div>
-      <div class="week-headers">
-        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Wk</div>
-      </div>
-      <div id="grid-root"></div>
     </section>
 
-    <div class="streak-bar" id="streak-bar"></div>
+    <div class="summary-block" id="streak-bar"></div>
 
-    <div class="footer-bar">
-      <div class="export-group">
-        <button type="button" class="secondary-btn" id="copy-btn">Copy Text</button>
-        <button type="button" class="secondary-btn" id="share-btn">Share Link</button>
-        <button type="button" class="secondary-btn" id="ics-btn">Export .ics</button>
+    <div class="utility-bar">
+      <div class="utility-links">
+        <button type="button" class="util-btn" id="copy-btn">Copy summary</button>
+        <button type="button" class="util-btn" id="share-btn">Share link</button>
+        <button type="button" class="util-btn" id="ics-btn">Export .ics</button>
+      </div>
+      <div class="utility-links">
+        <button type="button" class="util-btn" id="clear-btn">Clear shifts</button>
+        <button type="button" class="util-btn" id="rules-toggle-btn" aria-expanded="false">Rules</button>
       </div>
     </div>
 
-    <details class="rules-drawer">
-      <summary>Period Rules &amp; Preferences</summary>
+    <div class="rules-panel" id="rules-panel">
       <div class="rules-grid">
         <label class="rule-item">
           <span>Min weekends</span>
@@ -613,9 +694,9 @@
           <input type="checkbox" id="rule-preclass" checked>
         </label>
       </div>
-    </details>
+    </div>
 
-    <p class="hint-line">Tap any day to toggle Night Shift. Hold (or right-click) any day to toggle Class Day.</p>
+    <p class="hint-line">Tap any day for Night Shift. Hold (or right-click) any day for Class Day.</p>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
